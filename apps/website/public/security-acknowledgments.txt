@@ -1,0 +1,3 @@
+Security acknowledgments
+
+Thank you to everyone who responsibly reports security issues on this site.

@@ -19,6 +19,7 @@ import { Route as LinksRouteImport } from './routes/links'
 import { Route as OgImageRouteImport } from './routes/og-image'
 import { Route as OpenSourceRouteImport } from './routes/open-source'
 import { Route as PackagesRouteImport } from './routes/packages'
+import { Route as PgpRouteImport } from './routes/pgp'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
@@ -87,6 +88,11 @@ const OpenSourceRoute = OpenSourceRouteImport.update({
 const PackagesRoute = PackagesRouteImport.update({
   id: '/packages',
   path: '/packages',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PgpRoute = PgpRouteImport.update({
+  id: '/pgp',
+  path: '/pgp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -199,6 +205,7 @@ export interface FileRoutesByFullPath {
   '/og-image': typeof OgImageRoute
   '/open-source': typeof OpenSourceRoute
   '/packages': typeof PackagesRoute
+  '/pgp': typeof PgpRoute
   '/privacy': typeof PrivacyRoute
   '/projects': typeof ProjectsRouteWithChildren
   '/robots.txt': typeof RobotsDottxtRoute
@@ -230,6 +237,7 @@ export interface FileRoutesByTo {
   '/og-image': typeof OgImageRoute
   '/open-source': typeof OpenSourceRoute
   '/packages': typeof PackagesRoute
+  '/pgp': typeof PgpRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -261,6 +269,7 @@ export interface FileRoutesById {
   '/og-image': typeof OgImageRoute
   '/open-source': typeof OpenSourceRoute
   '/packages': typeof PackagesRoute
+  '/pgp': typeof PgpRoute
   '/privacy': typeof PrivacyRoute
   '/projects': typeof ProjectsRouteWithChildren
   '/robots.txt': typeof RobotsDottxtRoute
@@ -294,6 +303,7 @@ export interface FileRouteTypes {
     | '/og-image'
     | '/open-source'
     | '/packages'
+    | '/pgp'
     | '/privacy'
     | '/projects'
     | '/robots.txt'
@@ -325,6 +335,7 @@ export interface FileRouteTypes {
     | '/og-image'
     | '/open-source'
     | '/packages'
+    | '/pgp'
     | '/privacy'
     | '/robots.txt'
     | '/sitemap.xml'
@@ -355,6 +366,7 @@ export interface FileRouteTypes {
     | '/og-image'
     | '/open-source'
     | '/packages'
+    | '/pgp'
     | '/privacy'
     | '/projects'
     | '/robots.txt'
@@ -387,6 +399,7 @@ export interface RootRouteChildren {
   OgImageRoute: typeof OgImageRoute
   OpenSourceRoute: typeof OpenSourceRoute
   PackagesRoute: typeof PackagesRoute
+  PgpRoute: typeof PgpRoute
   PrivacyRoute: typeof PrivacyRoute
   ProjectsRoute: typeof ProjectsRouteWithChildren
   RobotsDottxtRoute: typeof RobotsDottxtRoute
@@ -476,6 +489,13 @@ declare module '@tanstack/react-router' {
       path: '/packages'
       fullPath: '/packages'
       preLoaderRoute: typeof PackagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pgp': {
+      id: '/pgp'
+      path: '/pgp'
+      fullPath: '/pgp'
+      preLoaderRoute: typeof PgpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -639,6 +659,7 @@ const rootRouteChildren: RootRouteChildren = {
   OgImageRoute: OgImageRoute,
   OpenSourceRoute: OpenSourceRoute,
   PackagesRoute: PackagesRoute,
+  PgpRoute: PgpRoute,
   PrivacyRoute: PrivacyRoute,
   ProjectsRoute: ProjectsRouteWithChildren,
   RobotsDottxtRoute: RobotsDottxtRoute,
