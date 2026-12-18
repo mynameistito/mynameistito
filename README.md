@@ -22,9 +22,9 @@
 
 🔷 **[repo-updater](https://github.com/mynameistito/repo-updater)** ⭐6 — A CLI tool that update deps across multiple repos with auto commits and pull requests.
 
-🔷 **[x-lookup](https://github.com/mynameistito/x-lookup)** ⭐4 — Read-only, no-auth Cloudflare Worker that turns public X/Twitter statuses, threads, profiles, search, and social graphs into compact Markdown or JSON for AI agents
+🔷 **[opencode-plugins](https://github.com/mynameistito/opencode-plugins)** ⭐4 — My Personal OpenCode v2 Plugins
 
-🔷 **[opencode-plugins](https://github.com/mynameistito/opencode-plugins)** ⭐3 — My Personal OpenCode v2 Plugins
+🔷 **[x-lookup](https://github.com/mynameistito/x-lookup)** ⭐4 — Read-only, no-auth Cloudflare Worker that turns public X/Twitter statuses, threads, profiles, search, and social graphs into compact Markdown or JSON for AI agents
 
 📦 **[faderbird](https://github.com/mynameistito/faderbird)** ⭐2 — Native desktop audio mixer with per-source processing, monitoring, and local automation
 
