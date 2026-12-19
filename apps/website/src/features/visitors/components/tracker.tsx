@@ -1,37 +1,16 @@
 import { useRouterState } from "@tanstack/react-router";
 import { Effect } from "effect";
-import { constVoid } from "effect/Function";
 import { UsersRound } from "lucide-react";
 import { createContext, useContext, useEffect, useState } from "react";
 
 import { loadVisitorCounts } from "@/features/visitors/client";
 import type { VisitorCounts } from "@/features/visitors/counting";
+import { startVisitorHeartbeat } from "@/features/visitors/heartbeat";
 import { getTurnstileSitekey } from "@/server/functions/contact-turnstile-config";
 
 const VisitorCountsContext = createContext<VisitorCounts | undefined>(
   undefined
 );
-
-const heartbeatIntervalMs = 30 * 1000;
-
-const runWithHeartbeatGuard = async <A,>(
-  guard: { active: boolean },
-  task: () => Promise<A>
-): Promise<A | null> => {
-  if (guard.active) {
-    return null;
-  }
-
-  guard.active = true;
-
-  try {
-    return await task();
-  } catch {
-    return null;
-  } finally {
-    guard.active = false;
-  }
-};
 
 /** Tracks live sessions site-wide and shares counts with the profile UI.
  * @param props - The application subtree that can display visitor activity.
@@ -72,48 +51,17 @@ export const VisitorTracker = ({ children }: { children: React.ReactNode }) => {
     };
   }, []);
 
-  useEffect(() => {
-    const sitekey = turnstileSitekey;
-
-    if (
-      sitekey === null ||
-      sitekey === undefined ||
-      pathname === "/blog" ||
-      pathname.startsWith("/blog/")
-    ) {
-      return constVoid;
-    }
-
-    let cancelled = false;
-
-    const heartbeatGuard = { active: false };
-
-    const trackHeartbeat = async () => {
-      const value = await runWithHeartbeatGuard(
-        heartbeatGuard,
-        async () =>
-          await Effect.runPromise(loadVisitorCounts(pathname, sitekey))
-      );
-
-      if (!cancelled && value) {
-        setCounts(value satisfies VisitorCounts);
-      }
-    };
-
-    const interval = window.setInterval(() => {
-      if (document.visibilityState === "visible") {
-        void trackHeartbeat();
-      }
-    }, heartbeatIntervalMs);
-
-    void trackHeartbeat();
-
-    return () => {
-      cancelled = true;
-
-      window.clearInterval(interval);
-    };
-  }, [pathname, turnstileSitekey]);
+  useEffect(
+    () =>
+      startVisitorHeartbeat(
+        pathname,
+        turnstileSitekey,
+        async (key) =>
+          await Effect.runPromise(loadVisitorCounts(pathname, key)),
+        setCounts
+      ),
+    [pathname, turnstileSitekey]
+  );
 
   return (
     <VisitorCountsContext.Provider value={counts}>
