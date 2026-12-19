@@ -22,6 +22,7 @@ export const loadVisitorCounts = (pathname: string, sitekey: string) =>
           body: JSON.stringify({ path: pathname, turnstileToken: token }),
           headers: { "content-type": "application/json" },
           method: "POST",
+          signal: AbortSignal.timeout(10_000),
         })
     );
 
