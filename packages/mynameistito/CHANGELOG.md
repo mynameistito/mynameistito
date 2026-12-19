@@ -1,5 +1,11 @@
 # mynameistito
 
+## 0.3.7
+
+### Patch Changes
+
+- 77c1dd4: Update the profile CLI runtime to Effect 4.2.1 and rebuild with tsdown 0.23.11.
+
 ## 0.3.6
 
 ### Patch Changes
