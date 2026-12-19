@@ -28,7 +28,7 @@ const postPath = async (path: string) => {
   });
 
   if (!(response instanceof Response)) {
-    throw new Error("The visitor handler must return a Response.");
+    throw new TypeError("The visitor handler must return a Response.");
   }
 
   return response;

@@ -1,6 +1,7 @@
-import { GithubProtocol, credentials, repos } from "@distilled.cloud/github";
+import { credentials } from "@distilled.cloud/github";
 import type { GithubOpContext } from "@distilled.cloud/github";
 import { Unauthorized } from "@distilled.cloud/github/Errors";
+import * as repos from "@distilled.cloud/github/repos";
 import { Context, Effect, Layer, Redacted, Schema } from "effect";
 import {
   FetchHttpClient,
@@ -53,8 +54,7 @@ const runGitHubSdk = <A, E>(
     operation,
     Layer.mergeAll(
       Layer.succeed(HttpClient.HttpClient, httpClient),
-      credentials({ token: Redacted.make(token), userAgent: githubUserAgent }),
-      GithubProtocol
+      credentials({ token: Redacted.make(token), userAgent: githubUserAgent })
     )
   ).pipe(
     Effect.mapError(
@@ -363,9 +363,9 @@ export class GitHub extends Context.Service<
                 Redacted.value(token),
                 repos.listForUser({
                   username,
+                  page,
                   type: "owner",
                   per_page: perPage,
-                  page,
                 })
               ).pipe(
                 Effect.catchTag("GitHubRequestError", (error) =>

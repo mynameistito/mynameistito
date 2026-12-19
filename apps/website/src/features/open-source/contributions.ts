@@ -170,8 +170,8 @@ const fetchContributionRepositories = Effect.gen(
             }
 
             return {
-              title: item.title,
               state,
+              title: item.title,
               number: item.number,
               url: item.html_url,
             };
@@ -359,8 +359,8 @@ export const refreshContributions = Effect.fn("refreshContributions")(
 
     yield* Effect.logInfo("Contribution refresh GitHub fetch completed.").pipe(
       Effect.annotateLogs({
-        phase: githubFetchPhase,
         pullRequestCount,
+        phase: githubFetchPhase,
         repositoryCount: repositories.length,
         source: contributionLogSource,
       })
@@ -374,8 +374,8 @@ export const refreshContributions = Effect.fn("refreshContributions")(
 
     yield* Effect.logInfo("Contribution snapshot publish started.").pipe(
       Effect.annotateLogs({
-        phase: snapshotPublishPhase,
         pullRequestCount,
+        phase: snapshotPublishPhase,
         repositoryCount: repositories.length,
         source: contributionLogSource,
       })
@@ -391,8 +391,8 @@ export const refreshContributions = Effect.fn("refreshContributions")(
     });
     yield* Effect.logInfo("Contribution snapshot publish completed.").pipe(
       Effect.annotateLogs({
-        phase: snapshotPublishPhase,
         pullRequestCount,
+        phase: snapshotPublishPhase,
         refreshedAt: snapshot.refreshedAt,
         repositoryCount: repositories.length,
         source: contributionLogSource,
@@ -400,9 +400,9 @@ export const refreshContributions = Effect.fn("refreshContributions")(
     );
 
     return {
+      pullRequestCount,
       refreshedAt: snapshot.refreshedAt,
       repositoryCount: repositories.length,
-      pullRequestCount,
       pullRequestsByState: {
         open: repositories.reduce(
           (total, repository) =>

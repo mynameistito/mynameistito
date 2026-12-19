@@ -45,8 +45,8 @@ describe("visitor counting rules", () => {
     const now = 10_000;
     expect(
       expiredVisitorKeys({
-        today: "2026-10-09",
         now,
+        today: "2026-10-09",
         dailyKeys: ["daily:2026-10-08", "daily:2026-10-09"],
         seenKeys: ["seen:2026-10-08:old", "seen:2026-10-09:current"],
         liveEntries: [

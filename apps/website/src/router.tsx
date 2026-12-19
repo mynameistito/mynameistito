@@ -20,8 +20,8 @@ export const getRouter = () =>
       typeof window === "undefined" || typeof document === "undefined"
         ? createMemoryHistory()
         : createBrowserHistory(),
-    routeTree,
     scrollRestoration: true,
+    routeTree,
   });
 
 declare module "@tanstack/react-router" {

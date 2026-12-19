@@ -51,8 +51,8 @@ export class ContributionsRefreshWorkflow extends WorkflowEntrypoint<
       return result;
     } catch (error) {
       console.error("[open-source] Contribution refresh workflow failed.", {
-        workflowId: event.instanceId,
         stepName,
+        workflowId: event.instanceId,
         errorName: error instanceof Error ? error.name : "UnknownError",
         error: error instanceof Error ? error.message : String(error),
       });

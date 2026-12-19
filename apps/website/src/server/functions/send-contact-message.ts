@@ -1,8 +1,4 @@
-import {
-  createEmail,
-  fromApiKey,
-  ResendProtocol,
-} from "@distilled.cloud/resend";
+import { createEmail, fromApiKey } from "@distilled.cloud/resend";
 import { Effect, Option } from "effect";
 import { layer as fetchHttpClientLayer } from "effect/http/FetchHttpClient";
 import { mergeAll } from "effect/Layer";
@@ -69,8 +65,7 @@ export const sendContactMessage = Effect.fn("sendContactMessage")(
 
     const services = mergeAll(
       fetchHttpClientLayer,
-      fromApiKey({ apiKey: RESEND_API_KEY }),
-      ResendProtocol
+      fromApiKey({ apiKey: RESEND_API_KEY })
     );
 
     const sent = yield* Effect.match(Effect.provide(email, services), {

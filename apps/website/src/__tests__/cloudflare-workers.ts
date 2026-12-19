@@ -16,7 +16,10 @@ export class DurableObject<Env = unknown> {
   readonly ctx: DurableObjectState;
   readonly env: Env | undefined;
 
-  /** Creates the test double with a supplied Durable Object context. */
+  /** Creates the test double with a supplied Durable Object context.
+   * @param ctx - Runtime context supplied by the test.
+   * @param bindings - Worker bindings for this instance.
+   */
   constructor(ctx: DurableObjectState, bindings?: Env) {
     this.ctx = ctx;
     this.env = bindings;

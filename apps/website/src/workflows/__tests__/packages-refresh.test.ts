@@ -66,7 +66,7 @@ describe(PackagesRefreshWorkflow, () => {
 
     // SAFETY: run() calls only `do(name, config, callback)`; the fake implements that overload.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const workflowStep = step as WorkflowStep;
+    const workflowStep = step as Pick<WorkflowStep, "do">;
 
     const event: WorkflowEvent<Record<string, never>> = {
       payload: {},
