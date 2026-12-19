@@ -50,8 +50,8 @@ const searchPullRequests = async (token?: Redacted.Redacted) => {
   const httpClientLayer = Layer.succeed(HttpClient.HttpClient, httpClient);
 
   const githubLayer = GitHub.layerWithoutDependencies({
-    username: "octocat",
     token,
+    username: "octocat",
     searchRateLimiter: {
       getByName: (name) => {
         rateLimitNames.push(name);

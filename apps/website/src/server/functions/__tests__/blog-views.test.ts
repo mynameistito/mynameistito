@@ -128,7 +128,7 @@ describe("blog view write protection", () => {
       async ({ token, status, action, host, success }) => {
         configure();
         stubSiteverify(
-          { success: success ?? true, action, hostname: host },
+          { action, success: success ?? true, hostname: host },
           status
         );
 
@@ -204,7 +204,7 @@ describe("blog view write protection", () => {
       const body = fetch.mock.calls[0]?.[1]?.body;
 
       if (!(body instanceof URLSearchParams)) {
-        throw new Error("Expected the Siteverify form body.");
+        throw new TypeError("Expected the Siteverify form body.");
       }
 
       expect(body.get("remoteip")).toBe("192.0.2.1");
@@ -224,8 +224,8 @@ describe("blog view write protection", () => {
       ).resolves.toStrictEqual({
         _tag: "Recorded",
         shouldSetCookie: false,
-        visitorId,
         views: 5,
+        visitorId,
       });
       expect(counter.recordPostView).toHaveBeenCalledExactlyOnceWith(
         "first-blog-post",

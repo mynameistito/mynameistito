@@ -111,8 +111,8 @@ export class VisitorCounter extends DurableObject {
         const seenKeys = await transaction.list({ prefix: "seen:" });
 
         const expired = expiredVisitorKeys({
-          today: keys.today,
           now,
+          today: keys.today,
           dailyKeys: dailyKeys.keys(),
           seenKeys: seenKeys.keys(),
           liveEntries: [],

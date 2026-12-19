@@ -131,7 +131,7 @@ Article body.
     });
 
     if (!(response instanceof Response)) {
-      throw new Error("The feed GET handler must return a Response.");
+      throw new TypeError("The feed GET handler must return a Response.");
     }
 
     expect(response.status).toBe(200);

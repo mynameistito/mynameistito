@@ -161,7 +161,7 @@ const post = async (request: Request) => {
   });
 
   if (!(response instanceof Response)) {
-    throw new Error("The contact POST handler did not return a Response.");
+    throw new TypeError("The contact POST handler did not return a Response.");
   }
 
   return response;

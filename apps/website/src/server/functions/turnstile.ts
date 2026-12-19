@@ -51,8 +51,8 @@ export const verifyTurnstile = Effect.fn("Turnstile.verify")(
           {
             method: "POST",
             headers: { "content-type": "application/x-www-form-urlencoded" },
-            body,
             signal: AbortSignal.timeout(10_000),
+            body,
           }
         ),
       catch: () => new Error("Turnstile Siteverify request failed"),

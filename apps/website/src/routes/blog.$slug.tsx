@@ -84,9 +84,14 @@ const BlogPostPage = () => {
             className="text-sm leading-5 text-muted"
             dateTime={post.publishedAt}
           >
-            {new Date(`${post.publishedAt}T12:00:00`).toLocaleDateString(
+            {new Date(`${post.publishedAt}T12:00:00Z`).toLocaleDateString(
               "en-NZ",
-              { day: "numeric", month: "long", year: "numeric" }
+              {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                timeZone: "UTC",
+              }
             )}
           </time>
           <h1 className="m-0 text-page-title leading-tight font-semibold tracking-title text-text">

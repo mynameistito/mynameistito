@@ -298,8 +298,8 @@ describe("visitor counter live-count aggregate", () => {
     await counter.alarm();
 
     expect({
-      finalCount: database.values.get("liveCount"),
       firstCleanup,
+      finalCount: database.values.get("liveCount"),
       prefixListCalls: database.livePrefixListCalls,
     }).toStrictEqual({
       finalCount: 0,

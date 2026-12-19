@@ -1,5 +1,6 @@
 import { useRouterState } from "@tanstack/react-router";
 import { Effect } from "effect";
+import { constVoid } from "effect/Function";
 import { UsersRound } from "lucide-react";
 import { createContext, useContext, useEffect, useState } from "react";
 
@@ -74,21 +75,20 @@ export const VisitorTracker = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     const sitekey = turnstileSitekey;
 
-    const shouldTrack =
-      sitekey !== null &&
-      sitekey !== undefined &&
-      pathname !== "/blog" &&
-      !pathname.startsWith("/blog/");
+    if (
+      sitekey === null ||
+      sitekey === undefined ||
+      pathname === "/blog" ||
+      pathname.startsWith("/blog/")
+    ) {
+      return constVoid;
+    }
 
     let cancelled = false;
 
     const heartbeatGuard = { active: false };
 
     const trackHeartbeat = async () => {
-      if (sitekey === undefined || sitekey === null) {
-        return;
-      }
-
       const value = await runWithHeartbeatGuard(
         heartbeatGuard,
         async () =>
@@ -100,24 +100,18 @@ export const VisitorTracker = ({ children }: { children: React.ReactNode }) => {
       }
     };
 
-    const interval = shouldTrack
-      ? window.setInterval(() => {
-          if (document.visibilityState === "visible") {
-            void trackHeartbeat();
-          }
-        }, heartbeatIntervalMs)
-      : undefined;
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void trackHeartbeat();
+      }
+    }, heartbeatIntervalMs);
 
-    if (shouldTrack) {
-      void trackHeartbeat();
-    }
+    void trackHeartbeat();
 
     return () => {
       cancelled = true;
 
-      if (interval !== undefined) {
-        window.clearInterval(interval);
-      }
+      window.clearInterval(interval);
     };
   }, [pathname, turnstileSitekey]);
 

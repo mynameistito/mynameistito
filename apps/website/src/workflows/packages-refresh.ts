@@ -23,7 +23,7 @@ export class PackagesRefreshWorkflow extends WorkflowEntrypoint<
    */
   override async run(
     event: Readonly<WorkflowEvent<Record<string, never>>>,
-    step: WorkflowStep
+    step: Pick<WorkflowStep, "do">
   ) {
     const stepName = "refresh-and-publish-npm-packages";
     console.info("[packages] Package refresh workflow started.", {
@@ -51,8 +51,8 @@ export class PackagesRefreshWorkflow extends WorkflowEntrypoint<
       return result;
     } catch (error) {
       console.error("[packages] Package refresh workflow failed.", {
-        workflowId: event.instanceId,
         stepName,
+        workflowId: event.instanceId,
         error: error instanceof Error ? error.message : String(error),
       });
       throw error;

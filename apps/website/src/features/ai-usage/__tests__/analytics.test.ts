@@ -30,8 +30,8 @@ const createDay = (
   intensity = 1
 ): DailyUsage => ({
   date,
-  totals: { tokens, cost, messages: 0 },
   intensity,
+  totals: { tokens, cost, messages: 0 },
   tokenBreakdown: {
     input: 0,
     output: 0,
@@ -42,13 +42,14 @@ const createDay = (
   clients: [
     {
       client,
+      cost,
       modelId: "",
       models: {
         [model]: {
           cost,
+          tokens,
           input: 0,
           output: 0,
-          tokens,
           messages: 1,
           cacheRead: 0,
           reasoning: 0,
@@ -62,7 +63,6 @@ const createDay = (
         cacheWrite: 0,
         reasoning: 0,
       },
-      cost,
       messages: 1,
     },
   ],
