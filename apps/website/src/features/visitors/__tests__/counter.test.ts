@@ -284,8 +284,8 @@ describe("visitor counter live-count aggregate", () => {
 
     expect(counts).toStrictEqual({ daily: 1, live: 2, total: 2 });
     expect(database.values.get("daily:2026-01-02")).toBe(1);
-    expect(database.values.has("daily:2026-01-01")).toBe(false);
-    expect(database.values.has("seen:2026-01-01:a")).toBe(false);
+    expect(database.values.has("daily:2026-01-01")).toBeFalsy();
+    expect(database.values.has("seen:2026-01-01:a")).toBeFalsy();
   });
 
   it("restores missing counts even when the visitor is already active", async () => {
@@ -294,6 +294,7 @@ describe("visitor counter live-count aggregate", () => {
     const counter = createCounter(database.storage);
     await counter.track("a");
     const keys = ["daily:1970-01-01", "liveCount", "total"];
+
     for (const key of keys) {
       database.values.delete(key);
     }

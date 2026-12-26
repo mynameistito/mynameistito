@@ -159,14 +159,14 @@ export class VisitorCounter extends DurableObject {
 
       await transaction.put(keys.live, now);
 
-      const liveCount = liveCountAfterVisit(
+      const live = liveCountAfterVisit(
         aggregate.count ?? 0,
         expiredOwnLease ? 1 : 0,
         visitorWasActive
       );
 
-      if (liveCount !== aggregate.count) {
-        await transaction.put(liveCountKey, liveCount);
+      if (live !== aggregate.count) {
+        await transaction.put(liveCountKey, live);
       }
 
       const currentAlarm = await transaction.getAlarm();
@@ -176,7 +176,7 @@ export class VisitorCounter extends DurableObject {
         await transaction.setAlarm(nextAlarm);
       }
 
-      return { daily, live: liveCount, total } satisfies VisitorCounts;
+      return { daily, live, total } satisfies VisitorCounts;
     });
   }
 
