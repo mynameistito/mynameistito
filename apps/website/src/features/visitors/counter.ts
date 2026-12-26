@@ -36,11 +36,11 @@ const initializeLiveCount = async (
   transaction: VisitorCounterTransaction,
   now: number
 ): Promise<{
-  readonly count: number;
+  readonly count: number | undefined;
   readonly liveEntries?: Map<string, number>;
 }> => {
   if ((await transaction.get<boolean>(liveCountInitializedKey)) === true) {
-    return { count: (await transaction.get<number>(liveCountKey)) ?? 0 };
+    return { count: await transaction.get<number>(liveCountKey) };
   }
 
   const liveEntries = await transaction.list<number>({ prefix: "live:" });
@@ -138,8 +138,8 @@ export class VisitorCounter extends DurableObject {
         transaction.get<number>("total"),
       ]);
 
-      const current = dailyCount ?? 0;
-      const total = totalCount ?? 0;
+      const daily = dailyCountAfterVisit(dailyCount ?? 0, seen ?? false);
+      const total = totalCountAfterVisit(totalCount ?? 0, joined ?? false);
 
       if (seen !== true) {
         await transaction.put(keys.seen, true);
@@ -149,23 +149,25 @@ export class VisitorCounter extends DurableObject {
         await transaction.put(keys.joined, true);
       }
 
-      await transaction.put(
-        keys.daily,
-        dailyCountAfterVisit(current, seen ?? false)
-      );
-      await transaction.put(
-        "total",
-        totalCountAfterVisit(total, joined ?? false)
-      );
+      if (daily !== dailyCount) {
+        await transaction.put(keys.daily, daily);
+      }
+
+      if (total !== totalCount) {
+        await transaction.put("total", total);
+      }
+
       await transaction.put(keys.live, now);
 
-      const liveCount = liveCountAfterVisit(
-        aggregate.count,
+      const live = liveCountAfterVisit(
+        aggregate.count ?? 0,
         expiredOwnLease ? 1 : 0,
         visitorWasActive
       );
 
-      await transaction.put(liveCountKey, liveCount);
+      if (live !== aggregate.count) {
+        await transaction.put(liveCountKey, live);
+      }
 
       const currentAlarm = await transaction.getAlarm();
       const nextAlarm = now + heartbeatMs;
@@ -174,11 +176,7 @@ export class VisitorCounter extends DurableObject {
         await transaction.setAlarm(nextAlarm);
       }
 
-      return {
-        daily: (await transaction.get<number>(keys.daily)) ?? 0,
-        live: liveCount,
-        total: (await transaction.get<number>("total")) ?? 0,
-      } satisfies VisitorCounts;
+      return { daily, live, total } satisfies VisitorCounts;
     });
   }
 

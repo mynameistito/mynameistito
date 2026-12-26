@@ -247,6 +247,66 @@ describe("visitor counter live-count aggregate", () => {
     });
   });
 
+  it("only renews the lease on an active repeat without rereading counts", async () => {
+    const start = 4_200_000;
+    vi.spyOn(Date, "now").mockReturnValue(start);
+    const database = createStorage();
+    const counter = createCounter(database.storage);
+    await counter.track("a");
+
+    const reads = vi.spyOn(database.storage, "get");
+    const writes = vi.spyOn(database.storage, "put");
+    const now = start + heartbeatMs;
+    vi.mocked(Date.now).mockReturnValue(now);
+    const counts = await counter.track("a");
+
+    expect({
+      counts,
+      reads: reads.mock.calls.length,
+      writes: writes.mock.calls,
+    }).toStrictEqual({
+      counts: { daily: 1, live: 1, total: 1 },
+      reads: 8,
+      writes: [["live:a", now]],
+    });
+  });
+
+  it("starts a new daily count while an existing lease crosses midnight", async () => {
+    const midnight = Date.UTC(2026, 0, 2);
+    vi.spyOn(Date, "now").mockReturnValue(midnight - 1);
+    const database = createStorage();
+    const counter = createCounter(database.storage);
+    await counter.track("a");
+    await counter.track("b");
+
+    vi.mocked(Date.now).mockReturnValue(midnight);
+    const counts = await counter.track("a");
+
+    expect(counts).toStrictEqual({ daily: 1, live: 2, total: 2 });
+    expect(database.values.get("daily:2026-01-02")).toBe(1);
+    expect(database.values.has("daily:2026-01-01")).toBeFalsy();
+    expect(database.values.has("seen:2026-01-01:a")).toBeFalsy();
+  });
+
+  it("restores missing counts even when the visitor is already active", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(4_300_000);
+    const database = createStorage();
+    const counter = createCounter(database.storage);
+    await counter.track("a");
+    const keys = ["daily:1970-01-01", "liveCount", "total"];
+
+    for (const key of keys) {
+      database.values.delete(key);
+    }
+
+    const counts = await counter.track("a");
+
+    expect(counts).toStrictEqual({ daily: 0, live: 0, total: 0 });
+    expect(keys.map((key) => database.values.get(key))).toStrictEqual([
+      0, 0, 0,
+    ]);
+  });
+
   it("does not postpone an existing cleanup alarm during repeated heartbeats", async () => {
     const start = 4_500_000;
     const cleanupDeadline = start + heartbeatMs;
