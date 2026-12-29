@@ -103,33 +103,33 @@ export const SiteControls = () => {
   }, [soundOn]);
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center">
       <button
         aria-label={soundOn ? "Turn click sounds off" : "Turn click sounds on"}
-        className="grid size-[30px] place-items-center rounded-control border border-line bg-surface text-xs text-muted transition-colors hover:text-text"
+        className="grid size-10 place-items-center transition-colors hover:text-accent lg:size-9 lg:text-muted"
         onClick={() => {
           updateSetting("sound", soundOn ? "off" : "on");
         }}
         type="button"
       >
         {soundOn ? (
-          <Volume2 aria-hidden="true" size={15} />
+          <Volume2 aria-hidden="true" size={18} />
         ) : (
-          <VolumeX aria-hidden="true" size={15} />
+          <VolumeX aria-hidden="true" size={18} />
         )}
       </button>
       <button
         aria-label="Toggle color theme"
-        className="grid size-[30px] place-items-center rounded-control border border-line bg-surface text-xs text-muted transition-colors hover:text-text"
+        className="grid size-10 place-items-center transition-colors hover:text-accent lg:size-9 lg:text-muted"
         onClick={() => {
           updateSetting("theme", theme === "dark" ? "light" : "dark");
         }}
         type="button"
       >
         {theme === "dark" ? (
-          <Moon aria-hidden="true" size={15} />
+          <Moon aria-hidden="true" size={18} />
         ) : (
-          <Sun aria-hidden="true" size={15} />
+          <Sun aria-hidden="true" size={18} />
         )}
       </button>
     </div>

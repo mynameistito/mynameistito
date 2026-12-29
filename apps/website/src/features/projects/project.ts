@@ -33,3 +33,19 @@ export const isProjectVisible = (
  */
 export const projectSlug = (name: string) =>
   name.toLowerCase().replaceAll(" ", "-").replaceAll(".", "-");
+
+/** Describes a repository that has no description on GitHub.
+ * @param name - The GitHub repository name.
+ * @returns The stand-in description used for metadata.
+ */
+export const fallbackDescription = (name: string) => `${name} on GitHub.`;
+
+/** Determines whether a project has a description worth listing.
+ * @param project - The project's name and description.
+ * @returns Whether the description came from GitHub.
+ */
+export const hasOwnDescription = ({
+  name,
+  description,
+}: Pick<Project, "description" | "name">) =>
+  description !== fallbackDescription(name);

@@ -1,9 +1,9 @@
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
-import { Eye } from "lucide-react";
 import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
 
+import { formatPostDate, formatViews } from "@/features/blog/format";
 import { getBlogPost } from "@/features/blog/posts";
 import { getTurnstileToken } from "@/features/contact/turnstile-client";
 import { socialMeta } from "@/features/social/meta";
@@ -12,17 +12,15 @@ import { getTurnstileSitekey } from "@/server/functions/contact-turnstile-config
 
 const markdownComponents: Components = {
   a: ({ children, href }) => (
-    <a className="text-text underline" href={href}>
+    <a className="underline" href={href}>
       {children}
     </a>
   ),
   h2: ({ children }) => (
-    <h2 className="mb-0 text-lg leading-heading font-semibold text-text">
-      {children}
-    </h2>
+    <h2 className="mt-4 mb-0 text-section font-bold">{children}</h2>
   ),
   p: ({ children }) => (
-    <p className="m-0 text-base leading-copy text-muted">{children}</p>
+    <p className="m-0 text-intro leading-article">{children}</p>
   ),
 };
 
@@ -71,43 +69,23 @@ const BlogPostPage = () => {
   }, [slug]);
 
   return (
-    <main className="page-shell-narrow pt-page-top-header pb-page-bottom">
-      <article className="grid gap-6">
-        <Link
-          className="w-fit text-sm text-muted transition-colors hover:text-text"
-          to="/blog"
-        >
-          ← All posts
-        </Link>
-        <header className="grid gap-3">
-          <time
-            className="text-sm leading-5 text-muted"
-            dateTime={post.publishedAt}
-          >
-            {new Date(`${post.publishedAt}T12:00:00Z`).toLocaleDateString(
-              "en-NZ",
-              {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-                timeZone: "UTC",
-              }
-            )}
-          </time>
-          <h1 className="m-0 text-page-title leading-tight font-semibold tracking-title text-text">
+    <main className="page-shell pt-8 pb-18 md:pt-24 md:pb-24">
+      <article className="grid gap-10 md:gap-16">
+        <header className="grid gap-4.5">
+          <Link className="link-accent" to="/blog">
+            All posts
+          </Link>
+          <h1 className="m-0 text-post font-bold wrap-break-word">
             {post.title}
           </h1>
-          <p
-            aria-live="polite"
-            className="m-0 flex items-center gap-1.5 text-sm text-muted"
-          >
-            <Eye aria-hidden="true" size={14} />
-            {views === null
-              ? "Views unavailable"
-              : `${views.toLocaleString()} views`}
+          <p aria-live="polite" className="m-0 text-copy text-muted">
+            <time dateTime={post.publishedAt}>
+              {formatPostDate(post.publishedAt)}
+            </time>
+            {views !== null && `, ${formatViews(views)}`}
           </p>
         </header>
-        <div className="grid gap-5">
+        <div className="grid max-w-[720px] gap-7.5 lg:ml-[28rem]">
           <ReactMarkdown components={markdownComponents}>
             {post.body}
           </ReactMarkdown>
@@ -144,9 +122,9 @@ export const Route = createFileRoute("/blog/$slug")({
     };
   },
   notFoundComponent: () => (
-    <main className="page-shell pt-page-top-header pb-page-bottom">
-      <p className="text-muted">That post doesn’t exist.</p>
-      <Link className="underline" to="/blog">
+    <main className="page-shell grid gap-4 pt-8 pb-24 md:pt-24">
+      <p className="m-0 text-lead text-muted">That post doesn’t exist.</p>
+      <Link className="link-accent" to="/blog">
         Back to the blog
       </Link>
     </main>

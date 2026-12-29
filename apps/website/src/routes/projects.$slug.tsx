@@ -4,9 +4,12 @@ import {
   notFound,
   redirect,
 } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
 
-import { isProjectVisible, projectSlug } from "@/features/projects/project";
+import {
+  hasOwnDescription,
+  isProjectVisible,
+  projectSlug,
+} from "@/features/projects/project";
 import { socialMeta } from "@/features/social/meta";
 import { getProjects } from "@/server/functions/projects";
 
@@ -20,31 +23,20 @@ const ProjectPage = () => {
   }
 
   return (
-    <main className="page-shell pt-page-top-header pb-page-bottom">
-      <article>
-        <header className="mt-section">
-          <h1 className="m-0 text-page-title leading-tight font-semibold tracking-title text-text">
+    <main className="page-shell pt-8 pb-18 md:pt-24 md:pb-20">
+      <article className="grid gap-14 md:gap-22">
+        <header className="grid gap-5 md:gap-7">
+          <h1 className="m-0 text-display font-bold wrap-anywhere">
             {project.name}
           </h1>
-          <p className="mt-2 mb-0 max-w-prose text-base leading-copy text-muted">
-            {project.description}
-          </p>
-          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted">
-            <span className="inline-flex min-h-6 items-center rounded-control border border-line bg-surface px-2">
-              GitHub project
-            </span>
-            {project.languages.length > 0 && (
-              <span className="inline-flex min-h-6 items-center">
-                {project.languages.join(" / ")}
-              </span>
-            )}
-            <nav
-              aria-label="Project links"
-              className="flex min-h-6 flex-wrap items-center gap-x-3 gap-y-2"
-            >
+          <div className="flex flex-wrap items-start justify-between gap-x-16 gap-y-6">
+            <p className="m-0 max-w-[760px] flex-1 basis-72 text-intro text-muted">
+              {project.description}
+            </p>
+            <nav aria-label="Project links" className="flex flex-wrap gap-3">
               {project.demo !== undefined && project.demo.length > 0 && (
                 <a
-                  className="inline-flex min-h-6 items-center text-text underline underline-offset-2 transition-colors hover:text-accent"
+                  className="button button-primary"
                   href={project.demo}
                   rel="noreferrer"
                   target="_blank"
@@ -53,7 +45,7 @@ const ProjectPage = () => {
                 </a>
               )}
               <a
-                className="inline-flex min-h-6 items-center text-text underline underline-offset-2 transition-colors hover:text-accent"
+                className="button button-secondary"
                 href={project.source}
                 rel="noreferrer"
                 target="_blank"
@@ -68,55 +60,53 @@ const ProjectPage = () => {
           project.detailImage.length > 0 && (
             <img
               alt={`${project.name} project preview`}
-              className="mt-6 aspect-[59/38] w-full rounded-lg border border-line-strong bg-surface-raised object-cover"
-              height="416"
+              className="aspect-[2/1] h-auto w-full rounded-xl bg-surface object-cover"
+              height="656"
               src={project.detailImage}
-              width="646"
+              width="1312"
             />
           )}
 
-        <section
-          aria-labelledby="about-project-title"
-          className="mt-section max-w-prose"
-        >
-          <h2
-            className="m-0 text-base font-semibold text-text"
-            id="about-project-title"
-          >
-            About this project
-          </h2>
-          <p className="mt-3 mb-0 text-base leading-copy text-muted">
+        <section aria-labelledby="about-project-title" className="split-row">
+          <div className="grid content-start gap-2.5">
+            <h2 className="m-0 text-section font-bold" id="about-project-title">
+              About this project
+            </h2>
+            <p className="m-0 text-muted">
+              {["GitHub project", ...project.languages].join(", ")}
+            </p>
+          </div>
+          <p className="m-0 text-intro">
             This project is pinned on my GitHub profile. Its description,
             languages, preview, and links are kept in sync from GitHub.
           </p>
         </section>
 
-        <section aria-labelledby="more-projects-title" className="mt-section">
-          <h2
-            className="m-0 text-base font-semibold text-text"
-            id="more-projects-title"
-          >
+        <section aria-labelledby="more-projects-title" className="split-row">
+          <h2 className="m-0 text-section font-bold" id="more-projects-title">
             More projects
           </h2>
-          <ul className="mt-2 list-none border-t border-line p-0">
+          <ul className="m-0 grid list-none gap-7 p-0">
             {projects
               .filter(
                 (item) => item.name !== project.name && isProjectVisible(item)
               )
               .slice(0, 3)
               .map((item) => (
-                <li className="border-b border-line" key={item.name}>
+                <li key={item.name}>
                   <Link
-                    className="flex min-h-14 items-center justify-between gap-4 text-sm text-text transition-colors hover:text-accent"
+                    className="group grid gap-1"
                     params={{ slug: projectSlug(item.name) }}
                     to="/projects/$slug"
                   >
-                    <span>{item.name}</span>
-                    <ArrowRight
-                      aria-hidden="true"
-                      className="text-muted"
-                      size={14}
-                    />
+                    <span className="text-entry font-bold wrap-anywhere transition-colors group-hover:text-accent">
+                      {item.name}
+                    </span>
+                    {hasOwnDescription(item) && (
+                      <span className="text-copy text-muted">
+                        {item.description}
+                      </span>
+                    )}
                   </Link>
                 </li>
               ))}

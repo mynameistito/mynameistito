@@ -1,21 +1,30 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { AvatarFigure } from "@/components/avatar-figure";
 import { profile } from "@/domain/profile";
 import { socialMeta } from "@/features/social/meta";
 
+const [introduction, ...details] = profile.introduction;
+
 const AboutPage = () => (
-  <main className="page-shell pt-page-top-header pb-page-bottom">
-    <section className="mt-section grid max-w-prose gap-4">
-      <p className="mb-0 text-xs leading-5 text-muted">About</p>
-      <h1 className="m-0 text-page-title leading-tight font-semibold tracking-title text-text">
-        About Tito
-      </h1>
-      {profile.introduction.map((paragraph) => (
-        <p className="m-0 text-base leading-6 text-muted" key={paragraph}>
-          {paragraph}
+  <main className="avatar-opening about-opening pb-18">
+    <AvatarFigure />
+    <div className="page-shell relative z-10 max-md:pt-8">
+      <div className="grid gap-6 md:max-w-[37.5vw] lg:gap-8 2xl:max-w-[540px]">
+        <h1 className="m-0 text-page-title font-bold">About Tito</h1>
+        <p className="m-0 text-xl leading-introduction font-medium lg:text-2xl lg:leading-introduction">
+          {introduction}
         </p>
-      ))}
-    </section>
+        {details.map((paragraph) => (
+          <p
+            className="m-0 text-lg leading-relaxed text-muted lg:text-xl lg:leading-relaxed"
+            key={paragraph}
+          >
+            {paragraph}
+          </p>
+        ))}
+      </div>
+    </div>
   </main>
 );
 

@@ -5,40 +5,32 @@ import { Link } from "@tanstack/react-router";
  * @returns The rendered 404 page.
  */
 export const NotFoundPage = () => (
-  <main className="page-shell grid min-h-screen content-center gap-3">
-    <p className="m-0 text-xs font-medium tracking-wider text-muted uppercase">
-      404
-    </p>
-    <h1 className="m-0 text-2xl font-semibold tracking-tight text-text">
-      Page not found
-    </h1>
-    <p className="m-0 text-sm leading-copy text-muted">
+  <main className="page-shell grid justify-items-start gap-6 pt-8 pb-24 lg:pt-20 lg:pb-64">
+    <p className="m-0 text-lead text-muted">404</p>
+    <h1 className="m-0 text-page-title font-bold">Page not found</h1>
+    <p className="m-0 max-w-[460px] text-xl leading-normal text-muted">
       The page you’re looking for doesn’t exist or may have moved.
     </p>
     <form
       action="https://www.google.com/search"
-      className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]"
+      className="flex w-full max-w-[460px] items-end gap-3"
       method="get"
     >
-      <label className="sr-only" htmlFor="not-found-search">
+      <label className="field flex-1" htmlFor="not-found-search">
         Search this site
+        <input
+          className="field-input"
+          id="not-found-search"
+          name="q"
+          type="search"
+        />
       </label>
-      <input
-        className="h-11 rounded-control border border-line bg-surface px-3 text-sm text-text outline-none focus:border-focus"
-        id="not-found-search"
-        name="q"
-        placeholder="Search this site"
-        type="search"
-      />
       <input name="sitesearch" type="hidden" value="mynameistito.com" />
-      <button
-        className="min-h-11 rounded-control bg-text px-4 text-sm font-semibold text-page"
-        type="submit"
-      >
+      <button className="button button-primary" type="submit">
         Search
       </button>
     </form>
-    <Link className="mt-2 w-fit text-sm text-text underline" to="/">
+    <Link className="link-accent" to="/">
       Back to home
     </Link>
   </main>

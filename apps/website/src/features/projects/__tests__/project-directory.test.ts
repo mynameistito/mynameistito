@@ -145,7 +145,7 @@ describe("project directory rendering", () => {
     )?.[0];
 
     expect(featured).toMatch(
-      /Featured projects.*1 project.*href="\/projects\/featured-zeta"/su
+      /Featured projects.*href="\/projects\/featured-zeta"/su
     );
     expect(featured).not.toContain('href="/projects/other-alpha"');
     expect(other).toMatch(

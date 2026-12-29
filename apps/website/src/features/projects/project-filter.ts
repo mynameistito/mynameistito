@@ -26,3 +26,29 @@ export const filterProjects = (
         ))
   );
 };
+
+const otherLanguage = "Other";
+
+/** Projects sharing a primary language. */
+interface LanguageGroup {
+  readonly language: string;
+  readonly projects: readonly Project[];
+}
+
+/**
+ * Groups projects by primary language, largest group first and unlabelled ones last.
+ *
+ * @param projects - Projects in display order.
+ * @returns Language groups that keep their projects' original order.
+ */
+export const groupByLanguage = (
+  projects: readonly Project[]
+): readonly LanguageGroup[] =>
+  [...Map.groupBy(projects, (project) => project.languages[0] ?? otherLanguage)]
+    .map(([language, items]) => ({ language, projects: items }))
+    .toSorted(
+      (left, right) =>
+        Number(left.language === otherLanguage) -
+          Number(right.language === otherLanguage) ||
+        right.projects.length - left.projects.length
+    );

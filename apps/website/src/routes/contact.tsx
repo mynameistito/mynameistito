@@ -5,6 +5,7 @@ import { ArrowUpRight } from "lucide-react";
 import { useRef, useState } from "react";
 import type { SubmitEvent } from "react";
 
+import { PageOpening } from "@/components/page-opening";
 import { profile } from "@/domain/profile";
 import { getTurnstileToken } from "@/features/contact/turnstile-client";
 import { socialMeta } from "@/features/social/meta";
@@ -109,115 +110,117 @@ const ContactPage = () => {
   }[status];
 
   return (
-    <main className="page-shell pt-page-top-header pb-page-bottom">
-      <section className="mt-section">
-        <h1 className="m-0 text-page-title leading-tight font-semibold tracking-title text-text">
-          Want to chat?
-        </h1>
-        <p className="mt-2 mb-0 text-base leading-6 text-muted">
-          Send me a DM or leave a note below. Discord is the fastest.
-        </p>
+    <main className="page-shell pb-18 md:pb-20">
+      <PageOpening
+        description="Send me a DM or leave a note below. Discord is the fastest."
+        title="Want to chat?"
+      />
+
+      <div className="split-row max-md:gap-14">
         <nav
           aria-label="Send me a DM"
-          className="mt-4 grid gap-2 sm:grid-cols-3"
+          className="grid content-start gap-6 md:gap-8"
         >
           {directMessages.map((item) => (
             <a
-              className="flex min-h-14 items-center justify-between gap-3 rounded-control border border-line bg-surface px-3 text-sm transition-colors hover:border-accent"
+              className="group grid gap-0.5"
               href={item.href}
               key={item.label}
               rel="noreferrer"
               target="_blank"
             >
-              <span>
-                <span className="block font-medium text-text">
-                  {item.label}
-                </span>
-                <span className="block text-xs text-muted">{item.detail}</span>
+              <span className="flex items-center gap-2 text-section font-bold transition-colors group-hover:text-accent">
+                {item.label}
+                <ArrowUpRight
+                  aria-hidden="true"
+                  className="text-accent"
+                  size={24}
+                />
               </span>
-              <ArrowUpRight
-                aria-hidden="true"
-                className="text-muted"
-                size={14}
-              />
+              <span className="text-copy text-muted">{item.detail}</span>
             </a>
           ))}
         </nav>
-      </section>
 
-      <form
-        aria-busy={status === "submitting"}
-        className="mt-8 grid gap-5"
-        onChange={() => {
-          if (status === "success" || status === "error") {
-            setStatus("idle");
-          }
-        }}
-        onSubmit={sendMessage}
-      >
-        <label aria-hidden="true" className="hidden" htmlFor="company">
-          Leave this field empty
-          <input autoComplete="off" id="company" name="company" tabIndex={-1} />
-        </label>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <label className="grid gap-2 text-sm text-muted" htmlFor="name">
-            Name
-            <input
-              autoComplete="name"
-              className="h-11 rounded-control border border-line bg-surface px-3 text-sm text-text transition-colors outline-none focus:border-focus"
-              id="name"
-              maxLength={120}
-              name="name"
-              required
-            />
-          </label>
-          <label className="grid gap-2 text-sm text-muted" htmlFor="email">
-            Email
-            <input
-              autoComplete="email"
-              className="h-11 rounded-control border border-line bg-surface px-3 text-sm text-text transition-colors outline-none focus:border-focus"
-              id="email"
-              maxLength={254}
-              name="email"
-              required
-              type="email"
-            />
-          </label>
-        </div>
-        <label className="grid gap-2 text-sm text-muted" htmlFor="message">
-          Message
-          <textarea
-            className="min-h-36 resize-y rounded-control border border-line bg-surface px-3 py-2.5 text-sm leading-6 text-text transition-colors outline-none focus:border-focus"
-            id="message"
-            maxLength={5000}
-            name="message"
-            required
-            rows={6}
-          />
-        </label>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <p
-            aria-live="polite"
-            className="m-0 max-w-[32ch] text-xs leading-5 text-muted"
-            role={status === "error" ? "alert" : "status"}
-          >
-            {status === "idle" && turnstileUnavailable
-              ? "Message verification is unavailable right now."
-              : statusMessages[status]}
-          </p>
-          <button
-            className="min-h-11 rounded-control bg-text px-4 text-sm font-semibold text-page transition-transform active:scale-[0.98] disabled:opacity-60"
-            disabled={
-              turnstileUnavailable ||
-              status === "submitting" ||
-              status === "success"
+        <form
+          aria-busy={status === "submitting"}
+          className="grid gap-7"
+          onChange={() => {
+            if (status === "success" || status === "error") {
+              setStatus("idle");
             }
-            type="submit"
-          >
-            {submitLabel}
-          </button>
-        </div>
-      </form>
+          }}
+          onSubmit={sendMessage}
+        >
+          <label aria-hidden="true" className="hidden" htmlFor="company">
+            Leave this field empty
+            <input
+              autoComplete="off"
+              id="company"
+              name="company"
+              tabIndex={-1}
+            />
+          </label>
+          <div className="grid gap-7 sm:grid-cols-2 sm:gap-6">
+            <label className="field" htmlFor="name">
+              Name
+              <input
+                autoComplete="name"
+                className="field-input"
+                id="name"
+                maxLength={120}
+                name="name"
+                required
+              />
+            </label>
+            <label className="field" htmlFor="email">
+              Email
+              <input
+                autoComplete="email"
+                className="field-input"
+                id="email"
+                maxLength={254}
+                name="email"
+                required
+                type="email"
+              />
+            </label>
+          </div>
+          <label className="field" htmlFor="message">
+            Message
+            <textarea
+              className="field-input min-h-[200px] resize-y"
+              id="message"
+              maxLength={5000}
+              name="message"
+              required
+              rows={6}
+            />
+          </label>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p
+              aria-live="polite"
+              className="m-0 text-muted"
+              role={status === "error" ? "alert" : "status"}
+            >
+              {status === "idle" && turnstileUnavailable
+                ? "Message verification is unavailable right now."
+                : statusMessages[status]}
+            </p>
+            <button
+              className="button button-primary"
+              disabled={
+                turnstileUnavailable ||
+                status === "submitting" ||
+                status === "success"
+              }
+              type="submit"
+            >
+              {submitLabel}
+            </button>
+          </div>
+        </form>
+      </div>
     </main>
   );
 };

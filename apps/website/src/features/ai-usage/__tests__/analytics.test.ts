@@ -111,7 +111,27 @@ describe("AI usage dashboard", () => {
     );
     expect(markup).toContain("Through 21 Nov 2026 (UTC)");
     expect(markup).toContain("Snapshot refreshed 21 Nov 2026");
-    expect(markup).toMatch(/Current subscriptions.*Tokens tracked/u);
+    expect(markup).toMatch(/Tokens tracked.*Current subscriptions/u);
+  });
+
+  it("labels every month even when its first day has no usage", () => {
+    const markup = renderToStaticMarkup(
+      createElement(AiUsageDashboard, {
+        snapshot: {
+          data: dashboardProfile,
+          refreshedAt: "2026-11-21T20:00:00Z",
+        },
+      })
+    );
+
+    const labels = Array.from(
+      markup.matchAll(/--month-column:\d+">(?<label>[^<]+)</gu),
+      (match) => match.groups?.label
+    );
+
+    expect(labels.join(" ")).toBe(
+      "Dec Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov"
+    );
   });
 
   it("keeps recorded usage visible when the snapshot date is invalid", () => {

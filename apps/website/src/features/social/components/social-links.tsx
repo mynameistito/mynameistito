@@ -1,45 +1,26 @@
-import { Link, useRouterState } from "@tanstack/react-router";
-import { Effect } from "effect";
-import { catch as catchEffect } from "effect/Effect";
-import { ArrowUpRight, ChartColumnIncreasing } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { FocusEvent, KeyboardEvent, SVGProps } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { FocusEvent, KeyboardEvent } from "react";
 
 import { profile } from "@/domain/profile";
 import { buildCalendar } from "@/features/ai-usage/analytics";
 import type { SocialProfileData } from "@/features/social/profiles";
-import { getSocialProfiles } from "@/server/functions/social-profiles";
-
-type GithubMarkProps = SVGProps<SVGSVGElement> & { readonly size?: number };
-
-const GithubMark = ({ size = 16, ...props }: GithubMarkProps) => (
-  <svg
-    aria-hidden="true"
-    fill="currentColor"
-    height={size}
-    viewBox="0 0 24 24"
-    width={size}
-    {...props}
-  >
-    <path d="M12 .297a12 12 0 0 0-3.79 23.4c.6.111.82-.26.82-.577v-2.234c-3.338.726-4.043-1.416-4.043-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.73.083-.73 1.205.084 1.84 1.237 1.84 1.237 1.07 1.835 2.807 1.305 3.492.998.108-.776.418-1.305.762-1.605-2.665-.3-5.467-1.332-5.467-5.93 0-1.31.468-2.38 1.235-3.22-.123-.303-.535-1.523.117-3.176 0 0 1.008-.322 3.3 1.23a11.5 11.5 0 0 1 6.003 0c2.29-1.552 3.296-1.23 3.296-1.23.653 1.653.242 2.873.12 3.176.77.84 1.233 1.91 1.233 3.22 0 4.61-2.807 5.625-5.48 5.92.43.37.823 1.102.823 2.222v3.293c0 .32.216.694.825.576A12.003 12.003 0 0 0 12 .297" />
-  </svg>
-);
+import {
+  fallbackGitHubContributionCount,
+  fallbackXProfileStats,
+  useSocialProfiles,
+} from "@/features/social/use-social-profiles";
 
 const socialItems = [
   {
     label: "GitHub",
-    Icon: GithubMark,
     href: `https://github.com/${profile.github}`,
   },
-  { label: "X", href: `https://x.com/${profile.x}`, mark: "𝕏" },
-  { label: "Tokscale", Icon: ChartColumnIncreasing, href: "/ai" },
+  { label: "X", href: `https://x.com/${profile.x}` },
+  { label: "Tokscale", href: "/ai" },
 ] as const;
 
 type SocialItem = (typeof socialItems)[number];
-
-// Public profile snapshots collected on 2026-10-13; refresh these with the graph data.
-const fallbackGitHubContributionCount = 15_486;
-const fallbackXProfileStats = { following: 1136, followers: 689 } as const;
 
 const githubContributionGrid = [
   "00021311121111101130114222122111110110111010141112242",
@@ -277,56 +258,27 @@ const renderSocialPreview = (
   return <TokscaleHoverCard data={data?.tokscale ?? null} />;
 };
 
-/** Renders the compact footer links on every route except the link hub.
- * @returns The social navigation, or nothing on the link hub.
+/** Renders the footer's social links with a profile preview on hover.
+ * @returns The social navigation.
  */
-export const SocialDock = () => {
+export const SocialLinks = () => {
   const [activeItem, setActiveItem] = useState<SocialItem | null>(null);
 
-  const [profileData, setProfileData] = useState<SocialProfileData | null>(
-    null
-  );
-
+  const profileData = useSocialProfiles();
   const [panelLeft, setPanelLeft] = useState<number | null>(null);
-  const dockRef = useRef<HTMLElement | null>(null);
+  const linksRef = useRef<HTMLElement | null>(null);
   const panelRef = useRef<HTMLAnchorElement | null>(null);
   const triggerRef = useRef<HTMLAnchorElement | null>(null);
   const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchActivationRef = useRef(false);
   const touchWasOpenRef = useRef(false);
 
-  const pathname = useRouterState({
-    select: (state) => state.location.pathname,
-  });
-
-  useEffect(() => {
-    let isMounted = true;
-
-    const profiles = Effect.tryPromise(
-      async () => await getSocialProfiles()
-    ).pipe(catchEffect(() => Effect.succeed(null)));
-
-    const loadProfiles = async () => {
-      const data = await Effect.runPromise(profiles);
-
-      if (isMounted && data) {
-        setProfileData(data);
-      }
-    };
-
-    void loadProfiles();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
   useLayoutEffect(() => {
     let observer: ResizeObserver | undefined;
 
     if (
       activeItem === null ||
-      !dockRef.current ||
+      !linksRef.current ||
       !panelRef.current ||
       !triggerRef.current
     ) {
@@ -335,7 +287,7 @@ export const SocialDock = () => {
       const updatePanelPosition = () => {
         const panel = panelRef.current;
         const trigger = triggerRef.current;
-        const dock = dockRef.current;
+        const dock = linksRef.current;
 
         if (!panel || !trigger || !dock) {
           return;
@@ -362,17 +314,13 @@ export const SocialDock = () => {
       updatePanelPosition();
       observer = new ResizeObserver(updatePanelPosition);
       observer.observe(document.documentElement);
-      observer.observe(dockRef.current);
+      observer.observe(linksRef.current);
       observer.observe(panelRef.current);
       observer.observe(triggerRef.current);
     }
 
     return () => observer?.disconnect();
   }, [activeItem]);
-
-  if (pathname === "/links") {
-    return null;
-  }
 
   const cancelPendingClose = () => {
     if (closeTimeoutRef.current) {
@@ -389,7 +337,7 @@ export const SocialDock = () => {
   const handleBlur = (event: FocusEvent<HTMLElement>) => {
     if (
       !(event.relatedTarget instanceof Node) ||
-      dockRef.current?.contains(event.relatedTarget) !== true
+      linksRef.current?.contains(event.relatedTarget) !== true
     ) {
       closePreview();
     }
@@ -409,14 +357,13 @@ export const SocialDock = () => {
 
   return (
     <nav
-      aria-label="Portfolio links"
-      className="social-dock fixed inset-x-0 bottom-4 z-30 mx-auto flex w-fit items-center gap-1 rounded-full border border-line bg-page/95 p-1.5 shadow-lg backdrop-blur"
-      ref={dockRef}
+      aria-label="Social"
+      className="relative z-10 flex gap-5 lg:gap-8"
+      ref={linksRef}
     >
       {socialItems.map((item) => (
         <a
-          aria-label={item.label}
-          className="grid size-9 place-items-center rounded-full text-xs font-medium text-muted transition-colors hover:bg-surface-hover hover:text-text"
+          className="transition-colors hover:text-text"
           href={item.href}
           key={item.label}
           onBlur={handleBlur}
@@ -453,27 +400,9 @@ export const SocialDock = () => {
           rel={item.href.startsWith("/") ? undefined : "noreferrer"}
           target={item.href.startsWith("/") ? undefined : "_blank"}
         >
-          {"Icon" in item ? (
-            <item.Icon aria-hidden="true" size={16} />
-          ) : (
-            <span aria-hidden="true">{item.mark}</span>
-          )}
+          {item.label}
         </a>
       ))}
-      <Link
-        aria-label="Links"
-        className="grid size-9 place-items-center rounded-full text-xs font-medium text-muted transition-colors hover:bg-surface-hover hover:text-text"
-        onBlur={handleBlur}
-        onKeyDown={handleEscape}
-        onPointerEnter={cancelPendingClose}
-        onPointerLeave={(event) => {
-          handlePointerLeave(event.pointerType);
-        }}
-        to="/links"
-      >
-        <ArrowUpRight aria-hidden="true" size={16} />
-        <span className="sr-only">All links</span>
-      </Link>
       {activeItem && (
         <a
           aria-hidden={panelLeft === null}

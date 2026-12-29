@@ -27,7 +27,7 @@ describe("packages page presentation", () => {
       );
       expect(markup).toContain(`href="${npmPackage.npmUrl}"`);
       expect(markup).toContain(npmPackage.name);
-      expect(markup).toContain("1 packages · 42 weekly downloads");
+      expect(markup).toMatch(/>package<.*>1<.*>weekly downloads<.*>42</su);
     }
   );
 
@@ -42,7 +42,7 @@ describe("packages page presentation", () => {
       expect(markup).not.toContain("<time");
       expect(markup).toContain(`href="${npmPackage.npmUrl}"`);
       expect(markup).toContain(npmPackage.name);
-      expect(markup).toContain("1 packages · 42 weekly downloads");
+      expect(markup).toMatch(/>package<.*>1<.*>weekly downloads<.*>42</su);
     }
   );
 
@@ -52,7 +52,7 @@ describe("packages page presentation", () => {
     );
 
     expect(markup).toContain("Package information is temporarily unavailable.");
-    expect(markup).toContain("0 packages · 0 weekly downloads");
+    expect(markup).not.toContain("weekly downloads");
     expect(markup).not.toContain("Data last updated");
     expect(markup).not.toContain("<time");
     expect(markup).not.toContain("<ul");
