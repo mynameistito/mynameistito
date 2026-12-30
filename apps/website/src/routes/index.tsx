@@ -1,11 +1,12 @@
-import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 
 import { ExperienceSection } from "@/components/experience-section";
 import { profile } from "@/domain/profile";
 import type { ActivitySummary } from "@/features/home/activity";
 import { ActivityTotals } from "@/features/home/components/activity-totals";
 import { SkyStage } from "@/features/home/components/sky-stage";
+import type { Weather } from "@/features/home/weather";
 import { FeaturedProjects } from "@/features/projects/components/featured-projects";
 import { isProjectVisible } from "@/features/projects/project";
 import { siteUrl, socialMeta } from "@/features/social/meta";
@@ -43,30 +44,56 @@ const safelyGetWeather = async () => {
 
 const refreshIntervalMs = 15 * 60 * 1000;
 
-const Home = () => {
-  const router = useRouter();
+/** Keeps the weather current on a page that stays open, or is returned to.
+ * @param initial - The weather the page loaded with.
+ * @param loadedAt - When the page loaded it, in milliseconds.
+ * @returns The newest weather, keeping the last reading when a request fails.
+ */
+const useCurrentWeather = (initial: Weather | null, loadedAt: number) => {
+  const [latest, setLatest] = useState<Weather | null>(null);
 
-  const { activity, projects, renderedAt, weather } = Route.useLoaderData();
-
-  // Keeps the weather current on a page that stays open, or is returned to.
   useEffect(() => {
-    const refreshWhenDue = () => {
+    let checkedAt = loadedAt;
+
+    const refreshWhenDue = async () => {
       if (
-        document.visibilityState === "visible" &&
-        Date.now() - renderedAt >= refreshIntervalMs
+        document.visibilityState !== "visible" ||
+        Date.now() - checkedAt < refreshIntervalMs
       ) {
-        void router.invalidate();
+        return;
+      }
+
+      const previousCheck = checkedAt;
+      checkedAt = Date.now();
+      const weather = await safelyGetWeather();
+
+      if (weather === null) {
+        checkedAt = previousCheck;
+      } else {
+        setLatest(weather);
       }
     };
 
-    const timer = setInterval(refreshWhenDue, 60_000);
-    document.addEventListener("visibilitychange", refreshWhenDue);
+    const refresh = () => {
+      void refreshWhenDue();
+    };
+
+    const timer = setInterval(refresh, 60_000);
+    document.addEventListener("visibilitychange", refresh);
 
     return () => {
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", refreshWhenDue);
+      document.removeEventListener("visibilitychange", refresh);
     };
-  }, [renderedAt, router]);
+  }, [loadedAt]);
+
+  return latest ?? initial;
+};
+
+const Home = () => {
+  const { activity, projects, renderedAt, weather } = Route.useLoaderData();
+
+  const currentWeather = useCurrentWeather(weather, renderedAt);
 
   const featuredProjects = projects
     .filter((project) => project.featured)
@@ -74,7 +101,7 @@ const Home = () => {
 
   return (
     <main className="grid gap-16">
-      <SkyStage renderedAt={renderedAt} weather={weather} />
+      <SkyStage renderedAt={renderedAt} weather={currentWeather} />
       {featuredProjects.length > 0 && (
         <FeaturedProjects
           projects={featuredProjects}
