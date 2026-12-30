@@ -62,7 +62,7 @@ export const SkyScene = ({
         style={{ "--drift": driftDuration(weather?.windSpeed ?? 15) }}
       >
         <SkyScenery condition={condition} isNight={sky.phase === "night"} />
-        <div className="grid justify-items-start gap-4 p-6 md:max-w-107 md:p-10">
+        <div className="sky-copy grid justify-items-start gap-4 p-6 md:max-w-107 md:p-10">
           <h1 className="m-0 text-hero font-semibold text-balance">
             My Name is Tito
           </h1>

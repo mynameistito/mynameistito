@@ -782,6 +782,13 @@
       margin: 0;
     }
 
+    @container (min-width: 862px) {
+      .sky-copy {
+        min-height: 460px;
+        align-content: center;
+      }
+    }
+
     /* Leaves room for the text beside Tito. */
     @container (max-width: 861px) {
       .sky-avatar {
