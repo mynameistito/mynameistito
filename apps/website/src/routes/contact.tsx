@@ -84,6 +84,11 @@ const ContactPage = () => {
       return;
     }
 
+    // Keep native email syntax checks after the shared field rules.
+    if (!form.reportValidity()) {
+      return;
+    }
+
     submissionInProgress.current = true;
     setStatus("submitting");
 
@@ -144,6 +149,7 @@ const ContactPage = () => {
         aria-busy={status === "submitting"}
         aria-labelledby="message-title"
         className="grid gap-5"
+        noValidate
         onChange={(event) => {
           if (
             error &&

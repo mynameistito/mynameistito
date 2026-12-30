@@ -22,6 +22,13 @@ const formData = (values: typeof message) => {
 };
 
 describe("contact form validation", () => {
+  it("prompts for the first required field on a blank submission", () => {
+    expect(validateContactForm(new FormData()).error).toStrictEqual({
+      field: "name",
+      message: "Enter your name.",
+    });
+  });
+
   it("keeps the message and the hidden field intact", () => {
     const values = { ...message, company: "Example" };
 
