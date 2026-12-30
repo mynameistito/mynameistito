@@ -25,7 +25,6 @@ describe("site shell", () => {
 
     for (const label of [
       "Search the site",
-      "Turn click sounds on",
       "Toggle color theme",
       "View visitor activity",
       "Open menu",

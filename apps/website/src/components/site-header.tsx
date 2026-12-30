@@ -10,8 +10,8 @@ import { Menu, X } from "lucide-react";
 import { useState } from "react";
 
 import { AvatarTile } from "@/components/avatar-tile";
-import { SiteControls } from "@/components/site-controls";
 import { navigationItems } from "@/components/site-navigation";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { profile } from "@/domain/profile";
 import { CommandPalette } from "@/features/palette/components/command-palette";
 import {
@@ -91,7 +91,7 @@ export const SiteHeader = () => (
       </ul>
     </nav>
     <div className="flex items-center lg:mt-auto lg:-ml-2.5">
-      <SiteControls />
+      <ThemeToggle />
       <div className="hidden lg:block">
         <VisitorActivity />
       </div>
