@@ -21,11 +21,12 @@ const AboutPage = () => (
             {paragraph}
           </p>
         ))}
-        <p className="m-0">
-          <Link className="link-accent" to="/contact">
-            Hit me up
-          </Link>
-        </p>
+        <Link
+          className="button button-primary justify-self-start"
+          to="/contact"
+        >
+          Hit me up
+        </Link>
       </div>
       <AvatarTile className="aspect-square w-full rounded-3xl max-md:order-first max-md:w-40" />
     </div>

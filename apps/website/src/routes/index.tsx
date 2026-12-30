@@ -31,13 +31,19 @@ const safelyGetActivity = async (): Promise<ActivitySummary> => {
 const Home = () => {
   const { activity, projects, renderedAt } = Route.useLoaderData();
 
+  const featuredProjects = projects
+    .filter((project) => project.featured)
+    .slice(0, 3);
+
   return (
     <main className="grid gap-16">
       <SkyStage renderedAt={renderedAt} />
-      <FeaturedProjects
-        projects={projects.filter((project) => project.featured).slice(0, 3)}
-        total={projects.filter(isProjectVisible).length}
-      />
+      {featuredProjects.length > 0 && (
+        <FeaturedProjects
+          projects={featuredProjects}
+          total={projects.filter(isProjectVisible).length}
+        />
+      )}
       <ExperienceSection />
       <ActivityTotals {...activity} />
       <section

@@ -40,10 +40,8 @@ const RootDocument = ({ children }: { children: React.ReactNode }) => {
           ) : (
             <div className="site-frame">
               <SiteHeader />
-              <div className="site-content">
-                {children}
-                <SiteFooter />
-              </div>
+              <div className="site-content">{children}</div>
+              <SiteFooter />
             </div>
           )}
         </VisitorTracker>

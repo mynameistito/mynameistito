@@ -21,7 +21,7 @@ export const FeaturedProjects = ({
         Projects
       </h2>
       <Link className="link-accent" to="/projects">
-        {total > 0 ? `See all ${total}` : "See all"}
+        See all {total}
       </Link>
     </div>
     <ul className="m-0 grid list-none gap-1 p-0">
