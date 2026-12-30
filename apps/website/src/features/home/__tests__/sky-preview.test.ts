@@ -2,16 +2,19 @@ import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithRouter } from "@/__tests__/render-with-router";
-import { SkyScene } from "@/features/home/components/sky-stage";
+import { SkyPreviewPage } from "@/features/home/components/sky-preview-page";
 import {
   isSkyPreviewEnabled,
   parseSkyPreview,
-  skyForPreview,
 } from "@/features/home/sky-preview";
+import type { SkyPreview } from "@/features/home/sky-preview";
 
 const renderPreview = async (search: Parameters<typeof parseSkyPreview>[0]) =>
   await renderWithRouter(
-    createElement(SkyScene, skyForPreview(parseSkyPreview(search))),
+    createElement(SkyPreviewPage, {
+      onChange: vi.fn<(preview: SkyPreview) => void>(),
+      preview: parseSkyPreview(search),
+    }),
     ["/contact", "/projects"]
   );
 

@@ -1,3 +1,5 @@
+import { Option, Schema } from "effect";
+
 import { skyPhases } from "@/features/home/nz-sky";
 import type { NzSky } from "@/features/home/nz-sky";
 import type { SkyWeather } from "@/features/home/weather-conditions";
@@ -51,15 +53,22 @@ interface PreviewScene {
   readonly weather: SkyWeather | null;
 }
 
+const decodeTime = Schema.decodeUnknownOption(Schema.Literals(skyPhases));
+
+const decodeWeather = Schema.decodeUnknownOption(
+  Schema.Literals(previewWeathers)
+);
+
+const decodeWind = Schema.decodeUnknownOption(Schema.Literals(previewWinds));
+
 /** Reads the chosen sky from the URL, replacing anything unknown.
  * @param search - The page's search parameters.
  * @returns A complete choice.
  */
 export const parseSkyPreview = (search: SkyPreviewSearch): SkyPreview => ({
-  time: skyPhases.find((phase) => phase === search.time) ?? "day",
-  weather:
-    previewWeathers.find((weather) => weather === search.weather) ?? "clear",
-  wind: previewWinds.find((wind) => wind === search.wind) ?? "breezy",
+  time: Option.getOrElse(decodeTime(search.time), () => "day"),
+  weather: Option.getOrElse(decodeWeather(search.weather), () => "clear"),
+  wind: Option.getOrElse(decodeWind(search.wind), () => "breezy"),
 });
 
 /** Turns a choice into the sky and weather the home page would receive.

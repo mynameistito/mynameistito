@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { TestClock } from "effect/testing";
 import { describe, expect, it } from "vitest";
 
 import { createAppEnv } from "@/env";
@@ -9,12 +10,13 @@ import { OpenMeteoError } from "@/integrations/open-meteo/errors";
 
 const key = "weather:hamilton:v2";
 const minuteMs = 60_000;
+const now = Date.UTC(2026, 0, 1);
 
 const storedWeather = (ageMs: number) => ({
-  checkedAt: Date.now() - ageMs,
+  checkedAt: now - ageMs,
   weather: {
     condition: "fog",
-    observedAt: Date.now() - ageMs,
+    observedAt: now - ageMs,
     temperature: 8,
     windSpeed: 3,
   },
@@ -51,7 +53,11 @@ const load = async (
   });
 
   const weather = await Effect.runPromise(
-    loadWeather(env).pipe(Effect.provideService(OpenMeteo, openMeteo))
+    TestClock.setTime(now).pipe(
+      Effect.andThen(loadWeather(env)),
+      Effect.provideService(OpenMeteo, openMeteo),
+      Effect.provide(TestClock.layer())
+    )
   );
 
   return { requests, weather, saved: values.get(key) };
