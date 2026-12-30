@@ -10,6 +10,7 @@ import { isProjectVisible } from "@/features/projects/project";
 import { siteUrl, socialMeta } from "@/features/social/meta";
 import { getActivity } from "@/server/functions/activity";
 import { getProjects } from "@/server/functions/projects";
+import { getWeather } from "@/server/functions/weather";
 
 const emptyActivity: ActivitySummary = {
   packages: null,
@@ -28,8 +29,19 @@ const safelyGetActivity = async (): Promise<ActivitySummary> => {
   }
 };
 
+/** Keeps the home page available when the weather fails to load.
+ * @returns The weather, or `null` when the request fails.
+ */
+const safelyGetWeather = async () => {
+  try {
+    return await getWeather();
+  } catch {
+    return null;
+  }
+};
+
 const Home = () => {
-  const { activity, projects, renderedAt } = Route.useLoaderData();
+  const { activity, projects, renderedAt, weather } = Route.useLoaderData();
 
   const featuredProjects = projects
     .filter((project) => project.featured)
@@ -37,7 +49,7 @@ const Home = () => {
 
   return (
     <main className="grid gap-16">
-      <SkyStage renderedAt={renderedAt} />
+      <SkyStage renderedAt={renderedAt} weather={weather} />
       {featuredProjects.length > 0 && (
         <FeaturedProjects
           projects={featuredProjects}
@@ -78,12 +90,13 @@ const Home = () => {
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const [projects, activity] = await Promise.all([
+    const [projects, activity, weather] = await Promise.all([
       getProjects(),
       safelyGetActivity(),
+      safelyGetWeather(),
     ]);
 
-    return { activity, projects, renderedAt: Date.now() };
+    return { activity, projects, weather, renderedAt: Date.now() };
   },
   component: Home,
   head: () => ({

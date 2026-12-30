@@ -1,3 +1,5 @@
+import { hamilton } from "@/features/home/hamilton";
+
 /** The part of the day that decides how the home page's sky is painted. */
 type SkyPhase = "dawn" | "day" | "dusk" | "night";
 
@@ -8,31 +10,70 @@ interface NzSky {
   readonly time: string;
 }
 
-const timeZone = "Pacific/Auckland";
-
-const hourFormat = new Intl.DateTimeFormat("en-NZ", {
-  hour: "2-digit",
-  hourCycle: "h23",
-  timeZone,
-});
-
 const timeFormat = new Intl.DateTimeFormat("en-NZ", {
   hour: "numeric",
   hour12: true,
   minute: "2-digit",
-  timeZone,
+  timeZone: "Pacific/Auckland",
 });
 
-const phaseAt = (hour: number): SkyPhase => {
-  if (hour >= 6 && hour < 8) {
-    return "dawn";
-  }
+const j2000Ms = Date.UTC(2000, 0, 1, 12);
+const dayMs = 86_400_000;
+const twilightDegrees = 6;
 
-  if (hour >= 8 && hour < 18) {
+const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+
+/** Finds the sun over Hamilton, using the Astronomical Almanac's approximation.
+ * @param now - The moment to describe, in milliseconds.
+ * @returns The sine of the sun's height and whether it is still climbing.
+ */
+const sunAt = (now: number) => {
+  const days = (now - j2000Ms) / dayMs;
+  const anomaly = toRadians(357.528 + 0.9856003 * days);
+
+  const longitude = toRadians(
+    280.46 +
+      0.9856474 * days +
+      1.915 * Math.sin(anomaly) +
+      0.02 * Math.sin(2 * anomaly)
+  );
+
+  const tilt = toRadians(23.439);
+  const declination = Math.asin(Math.sin(tilt) * Math.sin(longitude));
+
+  const rightAscension = Math.atan2(
+    Math.cos(tilt) * Math.sin(longitude),
+    Math.cos(longitude)
+  );
+
+  const siderealTime = toRadians(
+    280.46062 + 360.98564737 * days + hamilton.longitude
+  );
+
+  const hourAngle = siderealTime - rightAscension;
+  const latitude = toRadians(hamilton.latitude);
+
+  return {
+    height:
+      Math.sin(latitude) * Math.sin(declination) +
+      Math.cos(latitude) * Math.cos(declination) * Math.cos(hourAngle),
+    isRising: Math.sin(hourAngle) < 0,
+  };
+};
+
+const phaseAt = (now: number): SkyPhase => {
+  const { height, isRising } = sunAt(now);
+  const twilight = Math.sin(toRadians(twilightDegrees));
+
+  if (height > twilight) {
     return "day";
   }
 
-  return hour >= 18 && hour < 21 ? "dusk" : "night";
+  if (height < -twilight) {
+    return "night";
+  }
+
+  return isRising ? "dawn" : "dusk";
 };
 
 /** Works out the sky and clock where Tito lives.
@@ -40,7 +81,7 @@ const phaseAt = (hour: number): SkyPhase => {
  * @returns The New Zealand sky phase and local time.
  */
 export const nzSkyAt = (now: number): NzSky => ({
-  phase: phaseAt(Number(hourFormat.format(now))),
+  phase: phaseAt(now),
   // Browsers and the server can differ in the space and case around am and pm.
   time: timeFormat.format(now).replaceAll(/\s/gu, " ").toLowerCase(),
 });

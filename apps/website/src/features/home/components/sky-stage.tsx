@@ -1,7 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useSyncExternalStore } from "react";
 
+import { SkyScenery } from "@/features/home/components/sky-scenery";
 import { nzSkyAt } from "@/features/home/nz-sky";
+import type { Weather } from "@/features/home/weather";
 
 const minuteMs = 60_000;
 const currentMinute = () => Math.floor(Date.now() / minuteMs);
@@ -15,68 +17,63 @@ const subscribeToMinutes = (onChange: () => void) => {
   };
 };
 
-const stars = [
-  [505, 60],
-  [585, 28],
-  [650, 96],
-  [470, 150],
-  [540, 210],
-  [845, 40],
-  [890, 130],
-  [430, 36],
-  [610, 160],
-  [400, 250],
-] as const;
+/** A reading older than this no longer describes the sky outside. */
+const maxWeatherAgeMs = 3 * 60 * minuteMs;
 
-const SkyScenery = ({ isNight }: { readonly isNight: boolean }) => (
-  <svg
-    aria-hidden="true"
-    className="sky-scenery"
-    preserveAspectRatio="xMaxYMin slice"
-    viewBox="0 0 920 460"
-  >
-    {isNight &&
-      stars.map(([x, y]) => (
-        <rect
-          fill="var(--sky-ink)"
-          height="4"
-          key={`${x}-${y}`}
-          width="4"
-          x={x}
-          y={y}
-        />
-      ))}
-    <g fill="var(--cloud)">
-      <path d="M540 84h40V60h72v24h56v32H540z" />
-      <path d="M800 52h32V32h64v20h48v28H800z" />
-      <path d="M392 330h36v-22h60v22h44v30H392z" />
-    </g>
-    <g fill="var(--cloud-shade)">
-      <path d="M540 106h168v10H540z" />
-      <path d="M800 72h144v8H800z" />
-      <path d="M392 351h140v9H392z" />
-    </g>
-  </svg>
-);
+const descriptions: Record<Weather["condition"], string> = {
+  clear: "clear",
+  fog: "foggy",
+  overcast: "overcast",
+  "partly-cloudy": "partly cloudy",
+  rain: "raining",
+  snow: "snowing",
+  storm: "stormy",
+};
+
+/** Turns wind speed into how long a cloud takes to cross the sky.
+ * @param windSpeed - The wind speed in kilometres per hour.
+ * @returns The crossing time as a CSS duration.
+ */
+const driftDuration = (windSpeed: number) =>
+  `${Math.round(Math.max(40, 2400 / (windSpeed + 12)))}s`;
 
 /** Renders the home page opening: Tito under New Zealand's current sky.
  * @param renderedAt - When the server rendered the page, in milliseconds.
- * @returns The introduction and local time.
+ * @param weather - Hamilton's latest weather, when it is available.
+ * @returns The introduction, local time and weather.
  */
-export const SkyStage = ({ renderedAt }: { readonly renderedAt: number }) => {
+export const SkyStage = ({
+  renderedAt,
+  weather,
+}: {
+  readonly renderedAt: number;
+  readonly weather: Weather | null;
+}) => {
   const minute = useSyncExternalStore(subscribeToMinutes, currentMinute, () =>
     Math.floor(renderedAt / minuteMs)
   );
 
   const { phase, time } = nzSkyAt(minute * minuteMs);
 
+  const current =
+    weather !== null && minute * minuteMs - weather.observedAt < maxWeatherAgeMs
+      ? weather
+      : null;
+
+  const condition = current?.condition ?? "partly-cloudy";
+
   return (
     <section aria-label="Introduction" className="grid gap-3">
-      <div className="sky rounded-3xl md:min-h-115" data-phase={phase}>
-        <SkyScenery isNight={phase === "night"} />
+      <div
+        className="sky rounded-3xl md:min-h-115"
+        data-phase={phase}
+        data-weather={condition}
+        style={{ "--drift": driftDuration(current?.windSpeed ?? 15) }}
+      >
+        <SkyScenery condition={condition} isNight={phase === "night"} />
         <div className="grid justify-items-start gap-4 p-6 md:max-w-107 md:p-10">
           <h1 className="m-0 text-hero font-semibold text-balance">
-            I like messing with things and seeing where they go.
+            My Name is Tito
           </h1>
           <p className="m-0 text-name">
             I&apos;m a developer from New Zealand. I build tools, services, and
@@ -101,7 +98,23 @@ export const SkyStage = ({ renderedAt }: { readonly renderedAt: number }) => {
         />
       </div>
       <p className="m-0 text-small text-muted">
-        It&apos;s <time>{time}</time> in New Zealand right now.
+        It&apos;s <time>{time}</time>
+        {current !== null &&
+          `, ${Math.round(current.temperature)}° and ${descriptions[current.condition]}`}{" "}
+        in New Zealand right now.
+        {current !== null && (
+          <>
+            {" "}
+            <a
+              className="underline"
+              href="https://open-meteo.com/"
+              rel="noreferrer"
+              target="_blank"
+            >
+              Weather by Open-Meteo
+            </a>
+          </>
+        )}
       </p>
     </section>
   );
