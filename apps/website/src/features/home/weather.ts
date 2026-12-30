@@ -14,10 +14,16 @@ const WeatherSchema = Schema.Struct({
   windSpeed: Schema.Number,
 });
 
+/** The saved reading, with when Open-Meteo was last asked for a newer one. */
+const SnapshotSchema = Schema.Struct({
+  checkedAt: Schema.Number,
+  weather: WeatherSchema,
+});
+
 /** Hamilton's weather, reduced to what the home page draws. */
 export type Weather = typeof WeatherSchema.Type;
 
-const snapshotKey = "weather:hamilton:v1";
+const snapshotKey = "weather:hamilton:v2";
 const refreshIntervalMs = 15 * 60 * 1000;
 const requestTimeout = "1500 millis";
 
@@ -57,9 +63,9 @@ const readStored = Effect.fn("readStoredWeather")(
 
     return text === null
       ? null
-      : yield* Schema.decodeUnknownEffect(Schema.fromJsonString(WeatherSchema))(
-          text
-        );
+      : yield* Schema.decodeUnknownEffect(
+          Schema.fromJsonString(SnapshotSchema)
+        )(text);
   },
   Effect.orElseSucceed(() => null)
 );
@@ -74,8 +80,8 @@ export const loadWeather = Effect.fn("loadWeather")(function* loadWeather(
   const stored = yield* readStored(env);
   const now = (yield* DateTime.now).epochMilliseconds;
 
-  if (stored !== null && now - stored.observedAt < refreshIntervalMs) {
-    return stored;
+  if (stored !== null && now - stored.checkedAt < refreshIntervalMs) {
+    return stored.weather;
   }
 
   const openMeteo = yield* OpenMeteo;
@@ -97,13 +103,18 @@ export const loadWeather = Effect.fn("loadWeather")(function* loadWeather(
     })
   );
 
-  if (latest === null) {
-    return stored;
+  const weather = latest ?? stored?.weather ?? null;
+
+  if (weather === null) {
+    return null;
   }
 
+  // Saved after a failure too, so an outage doesn't slow down every visit.
+  const snapshot: typeof SnapshotSchema.Type = { weather, checkedAt: now };
+
   yield* Effect.tryPromise(async () => {
-    await env.OPEN_SOURCE_KV?.put(snapshotKey, JSON.stringify(latest));
+    await env.OPEN_SOURCE_KV?.put(snapshotKey, JSON.stringify(snapshot));
   }).pipe(Effect.ignore);
 
-  return latest;
+  return weather;
 });

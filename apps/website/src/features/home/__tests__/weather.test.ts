@@ -7,14 +7,17 @@ import { OpenMeteo } from "@/integrations/open-meteo/client";
 import type { CurrentConditions } from "@/integrations/open-meteo/client";
 import { OpenMeteoError } from "@/integrations/open-meteo/errors";
 
-const key = "weather:hamilton:v1";
+const key = "weather:hamilton:v2";
 const minuteMs = 60_000;
 
 const storedWeather = (ageMs: number) => ({
-  condition: "fog",
-  observedAt: Date.now() - ageMs,
-  temperature: 8,
-  windSpeed: 3,
+  checkedAt: Date.now() - ageMs,
+  weather: {
+    condition: "fog",
+    observedAt: Date.now() - ageMs,
+    temperature: 8,
+    windSpeed: 3,
+  },
 });
 
 const load = async (
@@ -75,7 +78,7 @@ describe("Hamilton's weather", () => {
     const stored = storedWeather(5 * minuteMs);
     const result = await load(JSON.stringify(stored), rainy);
 
-    expect(result.weather).toStrictEqual(stored);
+    expect(result.weather).toStrictEqual(stored.weather);
     expect(result.requests).toBe(0);
   });
 
@@ -87,7 +90,7 @@ describe("Hamilton's weather", () => {
     const { saved, weather } = await load(stored, rainy);
 
     expect(weather).toMatchObject({ condition: "rain", temperature: 14 });
-    expect(saved).toBe(JSON.stringify(weather));
+    expect(JSON.parse(saved ?? "")).toMatchObject({ weather });
   });
 
   it("falls back to the old reading when the request fails", async () => {
@@ -95,7 +98,13 @@ describe("Hamilton's weather", () => {
     const withStored = await load(JSON.stringify(stored), null);
     const withoutStored = await load(null, null);
 
-    expect(withStored.weather).toStrictEqual(stored);
+    expect(withStored.weather).toStrictEqual(stored.weather);
     expect(withoutStored.weather).toBeNull();
+
+    // The next visit reuses the old reading instead of waiting on the outage.
+    const nextVisit = await load(withStored.saved ?? null, null);
+
+    expect(nextVisit.weather).toStrictEqual(stored.weather);
+    expect(nextVisit.requests).toBe(0);
   });
 });

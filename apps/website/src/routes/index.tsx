@@ -1,4 +1,5 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
+import { useEffect } from "react";
 
 import { ExperienceSection } from "@/components/experience-section";
 import { profile } from "@/domain/profile";
@@ -40,8 +41,25 @@ const safelyGetWeather = async () => {
   }
 };
 
+const refreshIntervalMs = 15 * 60 * 1000;
+
 const Home = () => {
+  const router = useRouter();
+
   const { activity, projects, renderedAt, weather } = Route.useLoaderData();
+
+  // Keeps the weather current on a page that stays open.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void router.invalidate();
+      }
+    }, refreshIntervalMs);
+
+    return () => {
+      clearInterval(timer);
+    };
+  }, [router]);
 
   const featuredProjects = projects
     .filter((project) => project.featured)

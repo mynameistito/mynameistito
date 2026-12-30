@@ -141,6 +141,7 @@ export const SkyScenery = ({
         ))}
       {isOpenSky && (
         <path
+          className="sky-glow"
           d={
             isNight
               ? "M464 40h32v8h-16v8h-8v24h8v8h16v8h-32v-8h-8v-8h-8V56h8v-8h8z"
@@ -155,7 +156,7 @@ export const SkyScenery = ({
       {condition === "fog" && <Fog />}
       {condition === "storm" && (
         <path
-          className="sky-bolt"
+          className="sky-bolt sky-glow"
           d="M492 116h28l-16 40h20l-44 68 12-48h-20z"
           fill="var(--bolt)"
         />

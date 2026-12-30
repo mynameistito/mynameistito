@@ -622,6 +622,19 @@
     --cloud-shade: #b9c4cc;
   }
 
+  .sky[data-weather] {
+    container-type: inline-size;
+  }
+
+  /* Without a gap between the text and Tito, bright shapes would hide the text. */
+  @media (min-width: 768px) {
+    @container (max-width: 861px) {
+      .sky-glow {
+        display: none;
+      }
+    }
+  }
+
   .sky-cloud {
     animation: sky-drift calc(var(--drift) * var(--pace)) linear infinite;
     animation-delay: calc(var(--drift) * var(--pace) * var(--start) * -1);
