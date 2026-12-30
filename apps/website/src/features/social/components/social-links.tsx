@@ -6,6 +6,11 @@ import {
 
 import { profile } from "@/domain/profile";
 import { buildCalendar } from "@/features/ai-usage/analytics";
+import {
+  GitHubIcon,
+  TokscaleIcon,
+  XIcon,
+} from "@/features/social/components/social-icons";
 import type { SocialProfileData } from "@/features/social/profiles";
 import {
   fallbackGitHubContributionCount,
@@ -16,10 +21,11 @@ import {
 const socialItems = [
   {
     label: "GitHub",
+    Icon: GitHubIcon,
     href: `https://github.com/${profile.github}`,
   },
-  { label: "X", href: `https://x.com/${profile.x}` },
-  { label: "Tokscale", href: "/ai" },
+  { label: "X", Icon: XIcon, href: `https://x.com/${profile.x}` },
+  { label: "Tokscale", Icon: TokscaleIcon, href: "/ai" },
 ] as const;
 
 type SocialItem = (typeof socialItems)[number];
@@ -260,19 +266,20 @@ export const SocialLinks = () => {
   const profileData = useSocialProfiles();
 
   return (
-    <nav aria-label="Social" className="flex gap-5">
+    <nav aria-label="Social" className="-ml-2.5 flex">
       {socialItems.map((item) => {
         const isExternal = !item.href.startsWith("/");
 
         return (
           <HoverCard closeDelay={150} delay={200} key={item.label}>
             <HoverCardTrigger
-              className="transition-colors hover:text-text data-open:text-text"
+              aria-label={item.label}
+              className="icon-button"
               href={item.href}
               rel={isExternal ? "noreferrer" : undefined}
               target={isExternal ? "_blank" : undefined}
             >
-              {item.label}
+              <item.Icon />
             </HoverCardTrigger>
             <HoverCardContent
               className="popup social-hover-card"

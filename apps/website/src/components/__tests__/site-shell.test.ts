@@ -33,6 +33,14 @@ describe("site shell", () => {
     }
   });
 
+  it("names the icon-only social links", async () => {
+    const html = await renderWithRouter(createElement(SiteFooter), paths);
+
+    for (const label of ["GitHub", "X", "Tokscale"]) {
+      expect(html).toContain(`aria-label="${label}"`);
+    }
+  });
+
   it("opens external profiles in a new tab and the AI page in place", async () => {
     const html = await renderWithRouter(createElement(SiteFooter), paths);
 
