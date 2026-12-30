@@ -273,7 +273,9 @@ describe("npm package snapshots", () => {
         weeklyDownloads: npmPackage.weeklyDownloads,
       },
     ]);
+
     const stored = decodeStoredPackages(values.get(snapshotKey));
+
     expect(stored).toMatchObject({ packages: [npmPackage] });
     expect(stored.refreshedAt).toStrictEqual(expect.any(String));
   });

@@ -1,6 +1,5 @@
 {
-  "$schema": "https://unpkg.com/knip@6.40.0/schema.json",
-  "ignoreDependencies": ["cloudflare"],
+  "$schema": "https://unpkg.com/knip@6.59.0/schema.json",
   "workspaces": {
     ".": {
       "entry": ["alchemy.run.ts"]

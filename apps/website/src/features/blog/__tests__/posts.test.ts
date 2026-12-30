@@ -16,6 +16,7 @@ Post body.
 describe("blog posts", () => {
   it("loads post metadata and Markdown content from the blog directory", () => {
     const post = getBlogPost("first-blog-post");
+
     expect(post?.title).toBe("First blog post");
     expect(post?.body).toContain("Every good project starts somewhere.");
   });

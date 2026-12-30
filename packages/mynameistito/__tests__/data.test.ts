@@ -41,6 +41,7 @@ describe("profile data", () => {
 
     try {
       await import("../src/cli.js");
+
       expect(write).toHaveBeenCalledWith(`${formatProfile(profile, links)}\n`);
     } finally {
       write.mockRestore();

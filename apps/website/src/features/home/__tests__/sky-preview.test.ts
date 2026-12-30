@@ -27,11 +27,11 @@ describe("the sky test page", () => {
     vi.stubEnv("DEV", false);
     vi.stubEnv("VITE_PREVIEW_TOOLS", "");
 
-    expect(isSkyPreviewEnabled()).toBeFalsy();
+    expect(isSkyPreviewEnabled()).toBe(false);
 
     vi.stubEnv("VITE_PREVIEW_TOOLS", "enabled");
 
-    expect(isSkyPreviewEnabled()).toBeTruthy();
+    expect(isSkyPreviewEnabled()).toBe(true);
   });
 
   it("replaces unknown choices from the URL", () => {

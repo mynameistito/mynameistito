@@ -48,6 +48,7 @@ describe("GitHub Search API Durable Object rate limiter", () => {
     expect(delayMs).toBe(0);
     expect(savedKey).toBe("nextAllowedAt");
     expect(savedValue).toBe(7100);
+
     vi.restoreAllMocks();
   });
 });

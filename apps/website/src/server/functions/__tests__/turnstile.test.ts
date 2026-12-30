@@ -35,9 +35,7 @@ describe("Turnstile verification", () => {
       hostname: input.expectedHostname,
     });
 
-    await expect(
-      Effect.runPromise(verifyTurnstile(input))
-    ).resolves.toBeTruthy();
+    await expect(Effect.runPromise(verifyTurnstile(input))).resolves.toBe(true);
   });
 
   it.each([
@@ -68,9 +66,9 @@ describe("Turnstile verification", () => {
   ])("rejects $name", async ({ body }) => {
     stubSiteverify(body);
 
-    await expect(
-      Effect.runPromise(verifyTurnstile(input))
-    ).resolves.toBeFalsy();
+    await expect(Effect.runPromise(verifyTurnstile(input))).resolves.toBe(
+      false
+    );
   });
 
   it("checks the requested action, including visitor tokens", async () => {
@@ -84,15 +82,15 @@ describe("Turnstile verification", () => {
       Effect.runPromise(
         verifyTurnstile({ ...input, expectedAction: "visitor" })
       )
-    ).resolves.toBeTruthy();
+    ).resolves.toBe(true);
   });
 
   it("fails closed when Siteverify is unavailable", async () => {
     stubSiteverify({}, 503);
 
-    await expect(
-      Effect.runPromise(verifyTurnstile(input))
-    ).resolves.toBeFalsy();
+    await expect(Effect.runPromise(verifyTurnstile(input))).resolves.toBe(
+      false
+    );
   });
 
   it("fails closed when Siteverify returns malformed JSON", async () => {
@@ -101,9 +99,9 @@ describe("Turnstile verification", () => {
       async () => await Promise.resolve(new Response("not json"))
     );
 
-    await expect(
-      Effect.runPromise(verifyTurnstile(input))
-    ).resolves.toBeFalsy();
+    await expect(Effect.runPromise(verifyTurnstile(input))).resolves.toBe(
+      false
+    );
   });
 
   it("rejects empty and oversized tokens without calling Siteverify", async () => {
@@ -112,10 +110,10 @@ describe("Turnstile verification", () => {
 
     await expect(
       Effect.runPromise(verifyTurnstile({ ...input, token: "" }))
-    ).resolves.toBeFalsy();
+    ).resolves.toBe(false);
     await expect(
       Effect.runPromise(verifyTurnstile({ ...input, token: "x".repeat(2049) }))
-    ).resolves.toBeFalsy();
+    ).resolves.toBe(false);
     expect(fetch).not.toHaveBeenCalled();
   });
 });

@@ -181,7 +181,7 @@ describe("Tokscale analytics", () => {
     const indexBeforeGap = cells.findIndex((day) => day?.date === "2026-10-11");
 
     expect(calendar).toHaveLength(53);
-    expect(calendar.every((week) => week.length === 7)).toBeTruthy();
+    expect(calendar.every((week) => week.length === 7)).toBe(true);
     expect(finalDay).toMatchObject({ tokens: 20, intensity: 2 });
     expect(cells[indexBeforeGap + 1]).toBeNull();
     expect(
@@ -206,6 +206,7 @@ describe("Tokscale analytics", () => {
     ];
 
     const harnesses = summarizeHarnesses(contributions);
+
     expect(
       harnesses.map(({ client, tokens, messages }) => ({
         client,
@@ -217,7 +218,9 @@ describe("Tokscale analytics", () => {
       { client: "codex", tokens: 60, messages: 2 },
     ]);
     expect(harnesses[1]?.cost).toBeCloseTo(0.3);
+
     const models = summarizeModels(contributions);
+
     expect(
       models.map(({ model, tokens }) => ({ model, tokens }))
     ).toStrictEqual([
