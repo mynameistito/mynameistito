@@ -38,7 +38,7 @@ const RootDocument = ({ children }: { children: React.ReactNode }) => {
           {isLinkHub ? (
             children
           ) : (
-            <div className="site-frame">
+            <div className="mx-auto flex w-full max-w-310 flex-1 flex-col px-(--page-gutter) lg:grid lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-x-14">
               <SiteHeader />
               <div className="site-content">{children}</div>
               <SiteFooter />

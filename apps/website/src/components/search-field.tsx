@@ -1,4 +1,5 @@
 import { Input } from "@ui-sdk/react/input";
+import { Label } from "@ui-sdk/react/label";
 import { Search } from "lucide-react";
 
 interface SearchFieldProps {
@@ -20,9 +21,9 @@ export const SearchField = ({
   value,
 }: SearchFieldProps) => (
   <div className="relative min-w-0 flex-1">
-    <label className="sr-only" htmlFor={id}>
+    <Label className="sr-only" htmlFor={id}>
       {label}
-    </label>
+    </Label>
     <Search
       aria-hidden="true"
       className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"

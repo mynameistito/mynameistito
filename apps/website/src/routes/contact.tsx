@@ -2,18 +2,20 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Button } from "@ui-sdk/react/button";
 import { Field, FieldError, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
+import { Label } from "@ui-sdk/react/label";
 import { Textarea } from "@ui-sdk/react/textarea";
 import { Effect } from "effect";
-import { catch as catchEffect } from "effect/Effect";
 import { ArrowUpRight } from "lucide-react";
 import { useRef, useState } from "react";
 import type { SubmitEvent } from "react";
 
 import { PageOpening } from "@/components/page-opening";
 import { profile } from "@/domain/profile";
-import { getTurnstileToken } from "@/features/contact/turnstile-client";
+import { submitContactMessage } from "@/features/contact/client";
+import { validateContactForm } from "@/features/contact/form";
+import type { ContactFieldError } from "@/features/contact/form";
 import { socialMeta } from "@/features/social/meta";
-import { getTurnstileSitekey } from "@/server/functions/contact-turnstile-config";
+import { loadTurnstileSitekey } from "@/server/functions/contact-turnstile-config";
 
 type SubmissionStatus = "idle" | "submitting" | "success" | "error";
 
@@ -53,6 +55,7 @@ const ContactPage = () => {
   const submissionInProgress = useRef(false);
 
   const [status, setStatus] = useState<SubmissionStatus>("idle");
+  const [error, setError] = useState<ContactFieldError>();
 
   const sendMessage = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -68,28 +71,28 @@ const ContactPage = () => {
     }
 
     const form = event.currentTarget;
-    const values = Object.fromEntries(new FormData(form).entries());
+    const result = validateContactForm(new FormData(form));
+    setError(result.error);
+
+    if (result.error) {
+      const control = form.elements.namedItem(result.error.field);
+
+      if (control instanceof HTMLElement) {
+        control.focus();
+      }
+
+      return;
+    }
+
+    // Keep native email syntax checks after the shared field rules.
+    if (!form.reportValidity()) {
+      return;
+    }
+
     submissionInProgress.current = true;
     setStatus("submitting");
 
-    const submission = Effect.tryPromise({
-      try: async () => {
-        const token = await getTurnstileToken(turnstileSitekey, "contact");
-
-        return await fetch("/api/contact", {
-          body: JSON.stringify({
-            message: values,
-            turnstileToken: token,
-          }),
-          headers: { "content-type": "application/json" },
-          method: "POST",
-        });
-      },
-      catch: (cause) => cause,
-    }).pipe(
-      Effect.map((response) => response.ok),
-      catchEffect(() => Effect.succeed(false))
-    );
+    const submission = submitContactMessage(result.value, turnstileSitekey);
 
     const submit = async () => {
       const sent = await Effect.runPromise(submission);
@@ -146,7 +149,16 @@ const ContactPage = () => {
         aria-busy={status === "submitting"}
         aria-labelledby="message-title"
         className="grid gap-5"
-        onChange={() => {
+        noValidate
+        onChange={(event) => {
+          if (
+            error &&
+            event.target instanceof HTMLElement &&
+            event.target.getAttribute("name") === error.field
+          ) {
+            setError(undefined);
+          }
+
           if (status === "success" || status === "error") {
             setStatus("idle");
           }
@@ -156,12 +168,15 @@ const ContactPage = () => {
         <h2 className="m-0 text-section font-semibold" id="message-title">
           Leave a note
         </h2>
-        <label aria-hidden="true" className="hidden" htmlFor="company">
+        <Label aria-hidden="true" className="hidden" htmlFor="company">
           Leave this field empty
-          <input autoComplete="off" id="company" name="company" tabIndex={-1} />
-        </label>
+          <Input autoComplete="off" id="company" name="company" tabIndex={-1} />
+        </Label>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field className="grid content-start gap-1.5">
+          <Field
+            className="grid content-start gap-1.5"
+            invalid={error?.field === "name" || undefined}
+          >
             <FieldLabel>Name</FieldLabel>
             <Input
               autoComplete="name"
@@ -170,9 +185,14 @@ const ContactPage = () => {
               name="name"
               required
             />
-            <FieldError className="m-0 text-small text-muted" />
+            <FieldError className="m-0 text-small text-muted">
+              {error?.field === "name" ? error.message : undefined}
+            </FieldError>
           </Field>
-          <Field className="grid content-start gap-1.5">
+          <Field
+            className="grid content-start gap-1.5"
+            invalid={error?.field === "email" || undefined}
+          >
             <FieldLabel>Email</FieldLabel>
             <Input
               autoComplete="email"
@@ -182,10 +202,15 @@ const ContactPage = () => {
               required
               type="email"
             />
-            <FieldError className="m-0 text-small text-muted" />
+            <FieldError className="m-0 text-small text-muted">
+              {error?.field === "email" ? error.message : undefined}
+            </FieldError>
           </Field>
         </div>
-        <Field className="grid gap-1.5">
+        <Field
+          className="grid gap-1.5"
+          invalid={error?.field === "message" || undefined}
+        >
           <FieldLabel>Message</FieldLabel>
           <Textarea
             className="input min-h-40 resize-y"
@@ -194,7 +219,9 @@ const ContactPage = () => {
             required
             rows={6}
           />
-          <FieldError className="m-0 text-small text-muted" />
+          <FieldError className="m-0 text-small text-muted">
+            {error?.field === "message" ? error.message : undefined}
+          </FieldError>
         </Field>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <p
@@ -224,7 +251,7 @@ const ContactPage = () => {
 };
 
 export const Route = createFileRoute("/contact")({
-  loader: async () => await getTurnstileSitekey(),
+  loader: async () => await Effect.runPromise(loadTurnstileSitekey),
   component: ContactPage,
   head: () => ({
     meta: [

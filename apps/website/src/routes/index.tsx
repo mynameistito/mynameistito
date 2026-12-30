@@ -1,4 +1,5 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { Effect } from "effect";
 import { useEffect, useState } from "react";
 
 import { ExperienceSection } from "@/components/experience-section";
@@ -20,27 +21,20 @@ const emptyActivity: ActivitySummary = {
   usage: null,
 };
 
-/** Keeps the home page available when the optional totals fail to load.
- * @returns The totals, or an empty summary when the request fails.
- */
-const safelyGetActivity = async (): Promise<ActivitySummary> => {
-  try {
-    return await getActivity();
-  } catch {
-    return emptyActivity;
-  }
-};
+const loadWeather = Effect.tryPromise(async () => await getWeather()).pipe(
+  Effect.orElseSucceed(() => null)
+);
 
-/** Keeps the home page available when the weather fails to load.
- * @returns The weather, or `null` when the request fails.
- */
-const safelyGetWeather = async () => {
-  try {
-    return await getWeather();
-  } catch {
-    return null;
-  }
-};
+const homeData = Effect.all(
+  {
+    projects: Effect.promise(async () => await getProjects()),
+    activity: Effect.tryPromise(async () => await getActivity()).pipe(
+      Effect.orElseSucceed(() => emptyActivity)
+    ),
+    weather: loadWeather,
+  },
+  { concurrency: "unbounded" }
+);
 
 const refreshIntervalMs = 15 * 60 * 1000;
 
@@ -65,7 +59,7 @@ const useCurrentWeather = (initial: Weather | null, loadedAt: number) => {
 
       const previousCheck = checkedAt;
       checkedAt = Date.now();
-      const weather = await safelyGetWeather();
+      const weather = await Effect.runPromise(loadWeather);
 
       if (weather === null) {
         checkedAt = previousCheck;
@@ -142,13 +136,9 @@ const Home = () => {
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const [projects, activity, weather] = await Promise.all([
-      getProjects(),
-      safelyGetActivity(),
-      safelyGetWeather(),
-    ]);
+    const data = await Effect.runPromise(homeData);
 
-    return { activity, projects, weather, renderedAt: Date.now() };
+    return { ...data, renderedAt: Date.now() };
   },
   component: Home,
   head: () => ({

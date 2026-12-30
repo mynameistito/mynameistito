@@ -1,24 +1,11 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { Effect } from "effect";
 
 import { PageOpening } from "@/components/page-opening";
+import { loadViewCounts } from "@/features/blog/client";
 import { formatPostDate, formatViews } from "@/features/blog/format";
 import { blogPosts } from "@/features/blog/posts";
 import { socialMeta } from "@/features/social/meta";
-import { getBlogViews } from "@/server/functions/blog-views";
-
-type BlogViews = Readonly<Record<string, number | null>>;
-
-/** Keeps the post list available when the optional view counter is unavailable.
- * @param slug - The post slug to look up.
- * @returns The count, or `null` when the request fails.
- */
-const safelyGetBlogViews = async (slug: string) => {
-  try {
-    return await getBlogViews({ data: { slug } });
-  } catch {
-    return null;
-  }
-};
 
 const BlogIndexPage = () => {
   const views = Route.useLoaderData();
@@ -60,17 +47,7 @@ const BlogIndexPage = () => {
 
 export const Route = createFileRoute("/blog/")({
   component: BlogIndexPage,
-  loader: async (): Promise<BlogViews> => {
-    const views = await Promise.all(
-      blogPosts.map(async (post) => {
-        const count = await safelyGetBlogViews(post.slug);
-
-        return [post.slug, count] as const;
-      })
-    );
-
-    return Object.fromEntries(views);
-  },
+  loader: async () => await Effect.runPromise(loadViewCounts(blogPosts)),
   head: () => ({
     meta: [
       { title: "Blog | Tito" },

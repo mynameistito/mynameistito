@@ -1,3 +1,4 @@
+import { Button } from "@ui-sdk/react/button";
 import { Moon, Sun } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 
@@ -56,7 +57,7 @@ export const ThemeToggle = () => {
 
   return (
     <Hint label="Toggle color theme">
-      <button
+      <Button
         aria-label="Toggle color theme"
         className="icon-button"
         onClick={() => {
@@ -69,7 +70,7 @@ export const ThemeToggle = () => {
         ) : (
           <Sun aria-hidden="true" size={18} />
         )}
-      </button>
+      </Button>
     </Hint>
   );
 };
