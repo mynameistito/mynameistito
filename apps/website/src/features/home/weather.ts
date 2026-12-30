@@ -3,18 +3,11 @@ import { DateTime, Effect, Schema } from "effect";
 import { getAppEnv } from "@/env";
 import type { AppEnv } from "@/env";
 import { hamilton } from "@/features/home/hamilton";
+import { weatherConditions } from "@/features/home/weather-conditions";
 import { OpenMeteo } from "@/integrations/open-meteo/client";
 
 const WeatherSchema = Schema.Struct({
-  condition: Schema.Literals([
-    "clear",
-    "partly-cloudy",
-    "overcast",
-    "fog",
-    "rain",
-    "snow",
-    "storm",
-  ]),
+  condition: Schema.Literals(weatherConditions),
   /** When the conditions were fetched, in milliseconds. */
   observedAt: Schema.Number,
   temperature: Schema.Number,

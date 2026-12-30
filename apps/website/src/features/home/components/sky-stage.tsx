@@ -3,7 +3,9 @@ import { useSyncExternalStore } from "react";
 
 import { SkyScenery } from "@/features/home/components/sky-scenery";
 import { nzSkyAt } from "@/features/home/nz-sky";
+import type { NzSky } from "@/features/home/nz-sky";
 import type { Weather } from "@/features/home/weather";
+import type { SkyWeather } from "@/features/home/weather-conditions";
 
 const minuteMs = 60_000;
 const currentMinute = () => Math.floor(Date.now() / minuteMs);
@@ -20,7 +22,7 @@ const subscribeToMinutes = (onChange: () => void) => {
 /** A reading older than this no longer describes the sky outside. */
 const maxWeatherAgeMs = 3 * 60 * minuteMs;
 
-const descriptions: Record<Weather["condition"], string> = {
+const descriptions: Record<SkyWeather["condition"], string> = {
   clear: "clear",
   fog: "foggy",
   overcast: "overcast",
@@ -35,42 +37,31 @@ const descriptions: Record<Weather["condition"], string> = {
  * @returns The crossing time as a CSS duration.
  */
 const driftDuration = (windSpeed: number) =>
-  `${Math.round(Math.max(40, 2400 / (windSpeed + 12)))}s`;
+  `${Math.round(Math.max(20, 1600 / (windSpeed + 12)))}s`;
 
-/** Renders the home page opening: Tito under New Zealand's current sky.
- * @param renderedAt - When the server rendered the page, in milliseconds.
- * @param weather - Hamilton's latest weather, when it is available.
+/** Draws the home page opening for a given sky.
+ * @param sky - The time of day to draw.
+ * @param weather - The weather to draw, or `null` when it is unknown.
  * @returns The introduction, local time and weather.
  */
-export const SkyStage = ({
-  renderedAt,
+export const SkyScene = ({
+  sky,
   weather,
 }: {
-  readonly renderedAt: number;
-  readonly weather: Weather | null;
+  readonly sky: NzSky;
+  readonly weather: SkyWeather | null;
 }) => {
-  const minute = useSyncExternalStore(subscribeToMinutes, currentMinute, () =>
-    Math.floor(renderedAt / minuteMs)
-  );
-
-  const { phase, time } = nzSkyAt(minute * minuteMs);
-
-  const current =
-    weather !== null && minute * minuteMs - weather.observedAt < maxWeatherAgeMs
-      ? weather
-      : null;
-
-  const condition = current?.condition ?? "partly-cloudy";
+  const condition = weather?.condition ?? "partly-cloudy";
 
   return (
     <section aria-label="Introduction" className="grid gap-3">
       <div
         className="sky rounded-3xl md:min-h-115"
-        data-phase={phase}
+        data-phase={sky.phase}
         data-weather={condition}
-        style={{ "--drift": driftDuration(current?.windSpeed ?? 15) }}
+        style={{ "--drift": driftDuration(weather?.windSpeed ?? 15) }}
       >
-        <SkyScenery condition={condition} isNight={phase === "night"} />
+        <SkyScenery condition={condition} isNight={sky.phase === "night"} />
         <div className="grid justify-items-start gap-4 p-6 md:max-w-107 md:p-10">
           <h1 className="m-0 text-hero font-semibold text-balance">
             My Name is Tito
@@ -98,11 +89,11 @@ export const SkyStage = ({
         />
       </div>
       <p className="m-0 text-small text-muted">
-        It&apos;s <time>{time}</time>
-        {current !== null &&
-          `, ${Math.round(current.temperature)}° and ${descriptions[current.condition]}`}{" "}
+        It&apos;s <time>{sky.time}</time>
+        {weather !== null &&
+          `, ${Math.round(weather.temperature)}° and ${descriptions[weather.condition]}`}{" "}
         in New Zealand right now.
-        {current !== null && (
+        {weather !== null && (
           <>
             {" "}
             <a
@@ -118,4 +109,28 @@ export const SkyStage = ({
       </p>
     </section>
   );
+};
+
+/** Renders the home page opening: Tito under New Zealand's current sky.
+ * @param renderedAt - When the server rendered the page, in milliseconds.
+ * @param weather - Hamilton's latest weather, when it is available.
+ * @returns The introduction, local time and weather.
+ */
+export const SkyStage = ({
+  renderedAt,
+  weather,
+}: {
+  readonly renderedAt: number;
+  readonly weather: Weather | null;
+}) => {
+  const minute = useSyncExternalStore(subscribeToMinutes, currentMinute, () =>
+    Math.floor(renderedAt / minuteMs)
+  );
+
+  const now = minute * minuteMs;
+
+  const isRecent =
+    weather !== null && now - weather.observedAt < maxWeatherAgeMs;
+
+  return <SkyScene sky={nzSkyAt(now)} weather={isRecent ? weather : null} />;
 };

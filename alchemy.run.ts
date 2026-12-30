@@ -55,6 +55,8 @@ const WebsiteResource = gen(function* deployWebsiteResource() {
       PACKAGES_REFRESH: Workflow("PackagesRefresh", {
         className: "PackagesRefreshWorkflow",
       }),
+      // Opens test pages such as /sky everywhere except production.
+      PREVIEW_TOOLS: isProduction ? "disabled" : "enabled",
       RESEND_API_KEY: ConfigRedacted("RESEND_API_KEY"),
       RESEND_FROM: ConfigString("RESEND_FROM"),
       TOKSCALE_REFRESH: Workflow("TokscaleRefresh", {

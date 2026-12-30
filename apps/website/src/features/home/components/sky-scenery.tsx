@@ -1,6 +1,6 @@
-import type { Weather } from "@/features/home/weather";
+import type { SkyWeather } from "@/features/home/weather-conditions";
 
-type Condition = Weather["condition"];
+type Condition = SkyWeather["condition"];
 
 const stars = [
   [505, 60],

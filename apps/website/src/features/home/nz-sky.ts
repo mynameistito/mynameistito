@@ -1,10 +1,12 @@
 import { hamilton } from "@/features/home/hamilton";
 
-/** The part of the day that decides how the home page's sky is painted. */
-type SkyPhase = "dawn" | "day" | "dusk" | "night";
+/** The parts of the day that decide how the home page's sky is painted. */
+export const skyPhases = ["dawn", "day", "dusk", "night"] as const;
+
+type SkyPhase = (typeof skyPhases)[number];
 
 /** New Zealand's current sky and clock. */
-interface NzSky {
+export interface NzSky {
   readonly phase: SkyPhase;
   /** The local time, such as `3:24 pm`. */
   readonly time: string;
