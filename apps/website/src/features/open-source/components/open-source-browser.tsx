@@ -131,10 +131,19 @@ const OtherRepository = ({
   readonly isSearching: boolean;
   readonly repository: ContributionRepository;
 }) => {
-  const [isOpen, setIsOpen] = useState(false);
+  const [toggled, setToggled] = useState({ isOpen: false, isSearching: false });
+
+  // Searching opens every match, until the visitor toggles one.
+  const isOpen =
+    toggled.isSearching === isSearching ? toggled.isOpen : isSearching;
 
   return (
-    <Collapsible onOpenChange={setIsOpen} open={isOpen || isSearching}>
+    <Collapsible
+      onOpenChange={(open) => {
+        setToggled({ isOpen: open, isSearching });
+      }}
+      open={isOpen}
+    >
       <CollapsibleTrigger className="row group w-[calc(100%+28px)] grid-cols-[minmax(0,1fr)_auto] items-center sm:grid-cols-[minmax(0,1fr)_auto_auto]">
         <span className="font-medium wrap-anywhere">{repository.repo}</span>
         <span className="text-small text-muted tabular-nums max-sm:order-last">

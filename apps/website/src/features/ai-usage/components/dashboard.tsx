@@ -259,7 +259,7 @@ const ActivityCalendar = ({
                   aria-hidden={!day}
                   aria-label={
                     day
-                      ? `${formatDate(day.date)}: ${numberFormat.format(day.tokens)} tokens`
+                      ? `${formatDate(day.date)}: ${numberFormat.format(day.tokens)} tokens, ${currencyFormat.format(day.cost)}`
                       : undefined
                   }
                   className="tokscale-heatmap-day"

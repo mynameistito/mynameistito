@@ -19,4 +19,49 @@ describe("AI usage dashboard", () => {
       /PRO100<.*\$87\.82 USD\/month.*PRO<.*\$19\.76 USD\/month.*Premium<.*\$32\.93 USD\/month/u
     );
   });
+
+  it("labels each recorded day with its tokens and cost", () => {
+    const today = new Date().toISOString();
+
+    const markup = renderToStaticMarkup(
+      createElement(AiUsageDashboard, {
+        snapshot: {
+          data: {
+            contributions: [
+              {
+                date: today.slice(0, 10),
+                intensity: 4,
+                clients: [],
+                tokenBreakdown: {
+                  cacheRead: 0,
+                  cacheWrite: 0,
+                  input: 1250,
+                  output: 0,
+                  reasoning: 0,
+                },
+                totals: { cost: 0.42, messages: 1, tokens: 1250 },
+              },
+            ],
+            modelUsage: [],
+            stats: {
+              activeDays: 1,
+              cacheReadTokens: 0,
+              cacheWriteTokens: 0,
+              inputTokens: 1250,
+              outputTokens: 0,
+              reasoningTokens: 0,
+              sessionCount: 1,
+              submissionCount: 1,
+              totalCost: 0.42,
+              totalTokens: 1250,
+            },
+            updatedAt: today,
+          },
+          refreshedAt: today,
+        },
+      })
+    );
+
+    expect(markup).toMatch(/aria-label="[^"]*: 1,250 tokens, \$0\.42"/u);
+  });
 });

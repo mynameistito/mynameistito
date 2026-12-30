@@ -41,7 +41,7 @@ const pages = [
   { label: "Privacy", to: "/privacy" },
 ] as const;
 
-/** Loads everything the palette searches, keeping the sources that succeed.
+/** Loads everything the palette searches. Sources that fail come back empty.
  * @returns The searchable projects, packages and posts.
  */
 const loadSearchIndex = async (): Promise<SearchIndex> => {
@@ -105,13 +105,31 @@ export const CommandPalette = () => {
   const [index, setIndex] = useState<SearchIndex | null>(null);
 
   const load = async () => {
-    setIndex(await loadSearchIndex());
+    const loaded = await loadSearchIndex();
+
+    setIndex((current) => ({
+      packages:
+        loaded.packages.length > 0
+          ? loaded.packages
+          : (current?.packages ?? []),
+      posts: loaded.posts,
+      projects:
+        loaded.projects.length > 0
+          ? loaded.projects
+          : (current?.projects ?? []),
+    }));
   };
 
   const changeOpen = (open: boolean) => {
     setIsOpen(open);
 
-    if (open && index === null) {
+    // The loaders return empty lists on failure, so try those again.
+    const isIncomplete =
+      index === null ||
+      index.packages.length === 0 ||
+      index.projects.length === 0;
+
+    if (open && isIncomplete) {
       void load();
     }
   };

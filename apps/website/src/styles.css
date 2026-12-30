@@ -240,6 +240,15 @@
     }
   }
 
+  /* Too short to fit the rail, so let it scroll with the page. */
+  @media (min-width: 1024px) and (max-height: 519px) {
+    .site-rail {
+      position: static;
+      height: auto;
+      align-self: start;
+    }
+  }
+
   /* Pinned above the rail's controls whenever the window is tall enough. */
   @media (min-width: 1024px) and (min-height: 600px) {
     .site-rail {
