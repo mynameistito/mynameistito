@@ -626,11 +626,15 @@
     container-type: inline-size;
   }
 
-  /* Without a gap between the text and Tito, bright shapes would hide the text. */
+  /* Without a gap between the text and Tito, bright shapes move below the text. */
   @media (min-width: 768px) {
     @container (max-width: 861px) {
       .sky-glow {
-        display: none;
+        transform: translate(-160px, 250px);
+      }
+
+      .sky-bolt {
+        transform: translate(-160px, 170px);
       }
     }
   }

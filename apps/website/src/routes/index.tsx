@@ -48,18 +48,25 @@ const Home = () => {
 
   const { activity, projects, renderedAt, weather } = Route.useLoaderData();
 
-  // Keeps the weather current on a page that stays open.
+  // Keeps the weather current on a page that stays open, or is returned to.
   useEffect(() => {
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") {
+    const refreshWhenDue = () => {
+      if (
+        document.visibilityState === "visible" &&
+        Date.now() - renderedAt >= refreshIntervalMs
+      ) {
         void router.invalidate();
       }
-    }, refreshIntervalMs);
+    };
+
+    const timer = setInterval(refreshWhenDue, 60_000);
+    document.addEventListener("visibilitychange", refreshWhenDue);
 
     return () => {
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshWhenDue);
     };
-  }, [router]);
+  }, [renderedAt, router]);
 
   const featuredProjects = projects
     .filter((project) => project.featured)
