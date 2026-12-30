@@ -41,7 +41,7 @@ export const isSkyPreviewEnabled = (): boolean =>
   import.meta.env.DEV || import.meta.env.VITE_PREVIEW_TOOLS === "enabled";
 
 /** The choices as they arrive in the URL, before validation. */
-interface SkyPreviewSearch {
+export interface SkyPreviewSearch {
   readonly time?: unknown;
   readonly weather?: unknown;
   readonly wind?: unknown;

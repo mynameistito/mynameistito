@@ -223,20 +223,22 @@ const Fog = () => (
       <stop offset="1" stopColor="var(--cloud)" stopOpacity="0" />
     </radialGradient>
     <rect fill="var(--cloud)" height="460" opacity="0.25" width="920" />
-    {fogLayers.map((patches) => (
-      <g className="sky-sway" key={patches[0][1]}>
-        {patches.map(([x, y, width, height]) => (
-          <ellipse
-            cx={x}
-            cy={y}
-            fill="url(#sky-fog)"
-            key={x}
-            rx={width}
-            ry={height}
-          />
-        ))}
-      </g>
-    ))}
+    <g>
+      {fogLayers.map((patches) => (
+        <g className="sky-sway" key={patches[0][1]}>
+          {patches.map(([x, y, width, height]) => (
+            <ellipse
+              cx={x}
+              cy={y}
+              fill="url(#sky-fog)"
+              key={x}
+              rx={width}
+              ry={height}
+            />
+          ))}
+        </g>
+      ))}
+    </g>
   </>
 );
 
