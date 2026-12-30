@@ -69,7 +69,7 @@
     },
     "packages/mynameistito": {
       "name": "mynameistito",
-      "version": "0.3.7",
+      "version": "0.3.8",
       "bin": {
         "mynameistito": "./dist/cli.js",
       },

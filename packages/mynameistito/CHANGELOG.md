@@ -1,5 +1,11 @@
 # mynameistito
 
+## 0.3.8
+
+### Patch Changes
+
+- bf2f455: Update the profile CLI to Effect 4.2.3 and build it with tsdown 0.23.13.
+
 ## 0.3.7
 
 ### Patch Changes
