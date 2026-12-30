@@ -1,14 +1,7 @@
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterContextProvider,
-} from "@tanstack/react-router";
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { renderWithRouter } from "@/__tests__/render-with-router";
 import { ProjectDirectory } from "@/features/projects/components/project-directory";
 import type { Project } from "@/features/projects/project";
 
@@ -63,28 +56,9 @@ const renderDirectory = async (
   query = "",
   selectedLanguage = "",
   items: readonly Project[] = projects
-) => {
-  const root = createRootRoute();
-
-  const directory = createRoute({
-    getParentRoute: () => root,
-    path: "/projects/",
-  });
-
-  const detail = createRoute({
-    getParentRoute: () => root,
-    path: "/projects/$slug",
-  });
-
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: ["/projects/"] }),
-    routeTree: root.addChildren([directory, detail]),
-  });
-
-  await router.load();
-
-  const providerProps = {
-    children: createElement(ProjectDirectory, {
+) =>
+  await renderWithRouter(
+    createElement(ProjectDirectory, {
       onClearFilters: ignoreFilterChange,
       onLanguageChange: ignoreFilterChange,
       onQueryChange: ignoreFilterChange,
@@ -92,13 +66,8 @@ const renderDirectory = async (
       query,
       selectedLanguage,
     }),
-    router,
-  };
-
-  return renderToStaticMarkup(
-    createElement(RouterContextProvider, providerProps)
+    ["/projects/$slug"]
   );
-};
 
 describe("project directory rendering", () => {
   it("renders labelled search and language controls", async () => {
