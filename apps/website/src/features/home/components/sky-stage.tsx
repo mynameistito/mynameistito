@@ -62,62 +62,61 @@ export const SkyScene = ({
   const windSpeed = weather?.windSpeed ?? 15;
 
   return (
-    <section aria-label="Introduction" className="grid gap-3">
-      <div
-        className="sky rounded-3xl md:min-h-115"
-        data-phase={sky.phase}
-        data-weather={condition}
-        style={{
-          "--drift": driftDuration(windSpeed),
-          "--slant": windSlant(windSpeed),
-        }}
-      >
-        <SkyScenery condition={condition} isNight={sky.phase === "night"} />
-        <div className="sky-copy grid justify-items-start gap-4 p-6 md:max-w-107 md:p-10">
-          <h1 className="m-0 text-hero font-semibold text-balance">
-            My Name is Tito
-          </h1>
-          <p className="m-0 text-name">
-            I&apos;m a developer from New Zealand. I build tools, services, and
-            experiments around whatever has my attention.
-          </p>
-          <div className="flex flex-wrap gap-2.5 pt-2">
-            <Link className="button sky-button" to="/projects">
-              See projects
-            </Link>
-            <Link className="button sky-button-quiet" to="/contact">
-              Hit me up
-            </Link>
-          </div>
+    <section
+      aria-label="Introduction"
+      className="sky rounded-3xl md:min-h-115"
+      data-phase={sky.phase}
+      data-weather={condition}
+      style={{
+        "--drift": driftDuration(windSpeed),
+        "--slant": windSlant(windSpeed),
+      }}
+    >
+      <SkyScenery condition={condition} isNight={sky.phase === "night"} />
+      <div className="sky-copy grid justify-items-start gap-4 p-6 md:max-w-107 md:p-10">
+        <p className="sky-now m-0 text-small">
+          <time>{sky.time}</time> in New Zealand
+          {weather !== null && (
+            <>
+              <br />
+              {`${Math.round(weather.temperature)}° and ${descriptions[weather.condition]}`}
+            </>
+          )}
+        </p>
+        <h1 className="m-0 text-hero font-semibold text-balance">
+          My Name is Tito
+        </h1>
+        <p className="m-0 text-name">
+          I&apos;m a developer from New Zealand. I build tools, services, and
+          experiments around whatever has my attention.
+        </p>
+        <div className="flex flex-wrap gap-2.5 pt-2">
+          <Link className="button sky-button" to="/projects">
+            See projects
+          </Link>
+          <Link className="button sky-button-quiet" to="/contact">
+            Hit me up
+          </Link>
         </div>
-        <img
-          alt=""
-          className="sky-avatar"
-          fetchPriority="high"
-          height="1194"
-          src="/assets/avatar-cutout.webp"
-          width="1200"
-        />
       </div>
-      <p className="m-0 text-small text-muted">
-        It&apos;s <time>{sky.time}</time>
-        {weather !== null &&
-          `, ${Math.round(weather.temperature)}° and ${descriptions[weather.condition]}`}{" "}
-        in New Zealand right now.
-        {weather !== null && (
-          <>
-            {" "}
-            <a
-              className="underline"
-              href="https://open-meteo.com/"
-              rel="noreferrer"
-              target="_blank"
-            >
-              Weather by Open-Meteo
-            </a>
-          </>
-        )}
-      </p>
+      <img
+        alt=""
+        className="sky-avatar"
+        fetchPriority="high"
+        height="1194"
+        src="/assets/avatar-cutout.webp"
+        width="1200"
+      />
+      {weather !== null && (
+        <a
+          className="sky-credit"
+          href="https://open-meteo.com/"
+          rel="noreferrer"
+          target="_blank"
+        >
+          Weather by <span className="whitespace-nowrap">Open-Meteo</span>
+        </a>
+      )}
     </section>
   );
 };
