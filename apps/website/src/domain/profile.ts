@@ -16,9 +16,8 @@ export const profile = {
   experience: [
     {
       company: "KZG",
-      title: "COO",
-      aside: "(very corporate larp title)",
-      period: "Present",
+      title: "Management",
+      period: "2016 - Present",
       logo: "/assets/logos/kzg.svg",
       logoLight: "/assets/logos/kzg-light.svg",
       logoBackground: "kzg",

@@ -54,8 +54,7 @@ export const ExperienceSection = () => (
               </a>
             </h3>
             <p className="m-0 text-small">
-              {role.title}
-              {"aside" in role && ` ${role.aside}`}, {role.period}
+              {role.title}, {role.period}
             </p>
             {role.highlights.map((highlight) => (
               <p className="m-0 text-small text-muted" key={highlight}>
