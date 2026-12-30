@@ -28,8 +28,10 @@ describe("visitor heartbeat", () => {
   ] as const)("skips %s with sitekey %s", (path, key) => {
     const load = vi.fn<Load>();
     const stop = startVisitorHeartbeat(path, key, load, vi.fn<Publish>());
+
     expect(load).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
+
     stop();
   });
 
@@ -37,14 +39,21 @@ describe("visitor heartbeat", () => {
     const load = vi.fn<Load>().mockResolvedValue(counts);
     const publish = vi.fn<Publish>();
     const stop = startVisitorHeartbeat("/", "key", load, publish);
+
     expect(load).toHaveBeenCalledWith("key");
+
     vi.stubGlobal("document", { visibilityState: "hidden" });
     await vi.advanceTimersByTimeAsync(30_000);
+
     expect(publish).toHaveBeenCalledExactlyOnceWith(counts);
+
     vi.stubGlobal("document", { visibilityState: "visible" });
     await vi.advanceTimersByTimeAsync(30_000);
+
     expect(publish).toHaveBeenCalledTimes(2);
+
     stop();
+
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -54,10 +63,13 @@ describe("visitor heartbeat", () => {
     const publish = vi.fn<Publish>();
     const stop = startVisitorHeartbeat("/", "key", load, publish);
     await vi.advanceTimersByTimeAsync(30_000);
+
     expect(load).toHaveBeenCalledOnce();
+
     stop();
     pending.resolve(counts);
     await vi.advanceTimersByTimeAsync(0);
+
     expect(publish).not.toHaveBeenCalled();
   });
 
@@ -71,7 +83,9 @@ describe("visitor heartbeat", () => {
     const publish = vi.fn<Publish>();
     const stop = startVisitorHeartbeat("/", "key", load, publish);
     await vi.advanceTimersByTimeAsync(60_000);
+
     expect(publish).toHaveBeenCalledExactlyOnceWith(counts);
+
     stop();
   });
 });

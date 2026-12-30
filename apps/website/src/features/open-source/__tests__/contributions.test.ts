@@ -247,7 +247,9 @@ describe("open-source contribution snapshots", () => {
         },
       ],
     });
+
     const stored = decodeStoredContributions(values.get(snapshotKey));
+
     expect(stored).toMatchObject({ repositories: [repository] });
     expect(stored.refreshedAt).toStrictEqual(expect.any(String));
   });
@@ -277,6 +279,7 @@ describe("open-source contribution snapshots", () => {
     );
 
     const stored = decodeStoredContributions(values.get(snapshotKey));
+
     expect(
       stored.repositories.map(
         ({
@@ -350,6 +353,7 @@ describe("open-source contribution snapshots", () => {
     );
 
     const stored = decodeStoredContributions(values.get(snapshotKey));
+
     expect(
       stored.repositories.map(({ repo }: { readonly repo: string }) => repo)
     ).toStrictEqual(["keep/visible-repo"]);
@@ -389,6 +393,7 @@ describe("open-source contribution snapshots", () => {
     );
 
     const stored = decodeStoredContributions(values.get(snapshotKey));
+
     expect(stored.repositories).toHaveLength(1);
     expect(stored.repositories[0]).toMatchObject({
       repo: "owner/small-repo",

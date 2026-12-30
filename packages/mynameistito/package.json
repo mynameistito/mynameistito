@@ -45,7 +45,7 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "tsdown": "^0.23.11",
+    "tsdown": "^0.23.13",
     "tsrs": "catalog:"
   },
   "engines": {

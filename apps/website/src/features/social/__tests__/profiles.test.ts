@@ -125,6 +125,7 @@ describe("social profile cache", () => {
         layer
       )
     );
+
     expect(providerCalls).toBe(2);
   });
 });

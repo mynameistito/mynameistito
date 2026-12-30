@@ -139,7 +139,9 @@ Article body.
     expect(response.headers.get("Cache-Control")).toBe(
       "s-maxage=3600, stale-while-revalidate"
     );
+
     const feed = await response.text();
+
     expect(feed).toBe(formatAtomFeed(blogPosts));
     expect([...feed.matchAll(/<entry>/gu)]).toHaveLength(blogPosts.length);
   });

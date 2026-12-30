@@ -43,6 +43,7 @@ describe("visitor counting rules", () => {
 
   it("expires only prior-day data and visitors past the live window", () => {
     const now = 10_000;
+
     expect(
       expiredVisitorKeys({
         now,

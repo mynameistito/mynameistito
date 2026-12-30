@@ -93,7 +93,9 @@ const config = defineConfig({
     },
   },
   environments: {
-    ssr: { resolve: { external: ["node:async_hooks", "node:stream"] } },
+    ssr: {
+      resolve: { external: ["node:async_hooks", "node:buffer", "node:stream"] },
+    },
   },
   ssr: {
     noExternal: true,

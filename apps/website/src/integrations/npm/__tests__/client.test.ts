@@ -74,6 +74,7 @@ describe("npm registry adapter", () => {
       },
     ]);
     expect(requests).toHaveLength(1);
+
     const [requestUrl] = requests;
 
     if (requestUrl === undefined) {
@@ -81,6 +82,7 @@ describe("npm registry adapter", () => {
     }
 
     const { searchParams } = new URL(requestUrl);
+
     expect(searchParams.get("text")).toBe("maintainer:mynameistito");
     expect(searchParams.get("size")).toBe("250");
   });
@@ -90,7 +92,7 @@ describe("npm registry adapter", () => {
       Response.json({}, { status: 503 })
     );
 
-    expect("failure" in result).toBeTruthy();
+    expect("failure" in result).toBe(true);
 
     if (!("failure" in result)) {
       return;
@@ -102,7 +104,7 @@ describe("npm registry adapter", () => {
   it("maps malformed registry payloads to NpmRegistryError", async () => {
     const { result } = await searchWithResponse(Response.json({ items: [] }));
 
-    expect("failure" in result).toBeTruthy();
+    expect("failure" in result).toBe(true);
 
     if (!("failure" in result)) {
       return;

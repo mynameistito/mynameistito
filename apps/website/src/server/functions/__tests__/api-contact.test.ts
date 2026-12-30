@@ -264,6 +264,7 @@ describe("POST /api/contact", () => {
     );
 
     const init = emailRequest?.[1];
+
     expect({
       authorization: new Headers(init?.headers).get("authorization"),
       body: await parseEmailPayload(init?.body),

@@ -21,6 +21,7 @@ describe("WebFinger response", () => {
     "acct:contact@mynameistito.com:443",
   ])("rejects malformed account resources: %s", async (resource) => {
     const response = await responseFor(resource);
+
     expect(response.status).toBe(400);
   });
 
