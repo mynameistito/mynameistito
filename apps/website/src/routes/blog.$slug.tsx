@@ -1,14 +1,13 @@
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
+import { Effect, Exit } from "effect";
 import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
 
+import { recordView } from "@/features/blog/client";
 import { formatPostDate, formatViews } from "@/features/blog/format";
 import { getBlogPost } from "@/features/blog/posts";
-import { getTurnstileToken } from "@/features/contact/turnstile-client";
 import { socialMeta } from "@/features/social/meta";
-import { recordBlogView } from "@/server/functions/blog-views";
-import { getTurnstileSitekey } from "@/server/functions/contact-turnstile-config";
 
 const markdownComponents: Components = {
   a: ({ children, href }) => (
@@ -29,44 +28,17 @@ const BlogPostPage = () => {
   const post = Route.useLoaderData();
   const [views, setViews] = useState<number | null>(null);
 
-  // oxlint-disable-next-line react-doctor/tanstack-start-no-useeffect-fetch -- View recording must happen after hydration, not during loader preloads.
-  useEffect(() => {
-    let cancelled = false;
-
-    const recordView = async () => {
-      try {
-        const sitekey = await getTurnstileSitekey();
-
-        if (cancelled || sitekey === null || sitekey.length === 0) {
-          return;
-        }
-
-        const turnstileToken = await getTurnstileToken(sitekey, "blog-view");
-
-        if (cancelled) {
-          return;
-        }
-
-        const count = await recordBlogView({
-          data: { slug, turnstileToken },
-        });
-
-        if (!cancelled) {
-          setViews(count);
-        }
-      } catch {
-        if (!cancelled) {
-          setViews(null);
-        }
-      }
-    };
-
-    void recordView();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [slug]);
+  useEffect(
+    () =>
+      Effect.runCallback(recordView(slug), {
+        onExit: (exit) => {
+          if (Exit.isSuccess(exit)) {
+            setViews(exit.value);
+          }
+        },
+      }),
+    [slug]
+  );
 
   return (
     <main className="pt-4 lg:pt-0">

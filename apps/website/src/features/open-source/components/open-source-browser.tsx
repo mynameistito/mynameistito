@@ -1,3 +1,4 @@
+import { Button } from "@ui-sdk/react/button";
 import {
   Collapsible,
   CollapsiblePanel,
@@ -110,7 +111,7 @@ const FeaturedRepository = ({
       </div>
       <PullRequestList pullRequests={visiblePullRequests} />
       {hiddenCount > 0 && (
-        <button
+        <Button
           className="link-accent"
           onClick={() => {
             setIsExpanded(true);
@@ -118,7 +119,7 @@ const FeaturedRepository = ({
           type="button"
         >
           Show {hiddenCount} more
-        </button>
+        </Button>
       )}
     </section>
   );

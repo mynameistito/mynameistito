@@ -4,7 +4,7 @@ import { Effect, Option } from "effect";
 import { getAppEnv } from "@/env";
 
 /** Loads the public Turnstile sitekey for client-side token requests. */
-export const getTurnstileSitekey = createServerFn({
+const getTurnstileSitekey = createServerFn({
   method: "GET",
 }).handler(
   async () =>
@@ -20,3 +20,8 @@ export const getTurnstileSitekey = createServerFn({
       })
     )
 );
+
+/** Shared fallback for optional browser features when verification is unavailable. */
+export const loadTurnstileSitekey = Effect.tryPromise(
+  async () => await getTurnstileSitekey()
+).pipe(Effect.orElseSucceed(() => null));

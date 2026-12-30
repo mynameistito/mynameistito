@@ -16,6 +16,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@ui-sdk/react/dialog";
+import { Effect } from "effect";
 import { Search } from "lucide-react";
 import { useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
@@ -41,25 +42,26 @@ const pages = [
   { label: "Privacy", to: "/privacy" },
 ] as const;
 
-/** Loads everything the palette searches. Sources that fail come back empty.
- * @returns The searchable projects, packages and posts.
- */
-const loadSearchIndex = async (): Promise<SearchIndex> => {
-  const [projects, packages, blog] = await Promise.allSettled([
-    getProjects(),
-    getPackages(),
-    import("@/features/blog/posts"),
-  ]);
-
-  return {
-    packages: packages.status === "fulfilled" ? packages.value.packages : [],
-    posts: blog.status === "fulfilled" ? blog.value.blogPosts : [],
-    projects:
-      projects.status === "fulfilled"
-        ? projects.value.filter(isProjectVisible)
-        : [],
-  };
-};
+// A failed source should not hide results from the others.
+const searchIndex = Effect.all(
+  {
+    projects: Effect.tryPromise(async () => await getProjects()).pipe(
+      Effect.map((projects) => projects.filter(isProjectVisible)),
+      Effect.orElseSucceed(() => [])
+    ),
+    packages: Effect.tryPromise(async () => await getPackages()).pipe(
+      Effect.map((data) => data.packages),
+      Effect.orElseSucceed(() => [])
+    ),
+    posts: Effect.tryPromise(
+      async () => await import("@/features/blog/posts")
+    ).pipe(
+      Effect.map((blog) => blog.blogPosts),
+      Effect.orElseSucceed(() => [])
+    ),
+  },
+  { concurrency: "unbounded" }
+);
 
 const ExternalLink = ({ children, ...props }: ComponentProps<"a">) => (
   <a {...props} rel="noreferrer" target="_blank">
@@ -105,7 +107,7 @@ export const CommandPalette = () => {
   const [index, setIndex] = useState<SearchIndex | null>(null);
 
   const load = async () => {
-    const loaded = await loadSearchIndex();
+    const loaded = await Effect.runPromise(searchIndex);
 
     setIndex((current) => ({
       packages:
@@ -138,12 +140,12 @@ export const CommandPalette = () => {
     <Dialog onOpenChange={changeOpen} open={isOpen}>
       <DialogTrigger
         aria-label="Search the site"
-        className="palette-trigger"
+        className="icon-button lg:flex lg:items-center lg:gap-2.5 lg:bg-surface lg:px-3"
         shortcut="mod+k"
       >
         <Search aria-hidden="true" size={18} />
-        <span className="palette-trigger-label">Search</span>
-        <DialogShortcut className="palette-trigger-label ml-auto font-sans text-caption" />
+        <span className="hidden lg:inline">Search</span>
+        <DialogShortcut className="ml-auto hidden font-sans text-caption lg:inline" />
       </DialogTrigger>
       <DialogBackdrop className="backdrop" />
       <DialogContent className="popup palette">

@@ -83,7 +83,10 @@ export const SiteHeader = () => (
       <ul className="m-0 grid list-none gap-0.5 p-0">
         {navigationItems.map((item) => (
           <li key={item.to}>
-            <Link className="nav-link" to={item.to}>
+            <Link
+              className="block rounded-lg px-3 py-1.75 text-muted transition-colors duration-120 hover:text-text aria-[current=page]:bg-surface aria-[current=page]:font-medium aria-[current=page]:text-text"
+              to={item.to}
+            >
               {item.label}
             </Link>
           </li>

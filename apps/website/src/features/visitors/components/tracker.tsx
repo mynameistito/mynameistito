@@ -5,14 +5,14 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@ui-sdk/react/popover";
-import { Effect } from "effect";
+import { Effect, Exit } from "effect";
 import { UsersRound } from "lucide-react";
 import { createContext, useContext, useEffect, useState } from "react";
 
 import { loadVisitorCounts } from "@/features/visitors/client";
 import type { VisitorCounts } from "@/features/visitors/counting";
 import { startVisitorHeartbeat } from "@/features/visitors/heartbeat";
-import { getTurnstileSitekey } from "@/server/functions/contact-turnstile-config";
+import { loadTurnstileSitekey } from "@/server/functions/contact-turnstile-config";
 
 const VisitorCountsContext = createContext<VisitorCounts | undefined>(
   undefined
@@ -33,29 +33,17 @@ export const VisitorTracker = ({ children }: { children: React.ReactNode }) => {
     string | null | undefined
   >();
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadSitekey = async () => {
-      try {
-        const sitekey = await getTurnstileSitekey();
-
-        if (!cancelled) {
-          setTurnstileSitekey(sitekey);
-        }
-      } catch {
-        if (!cancelled) {
-          setTurnstileSitekey(null);
-        }
-      }
-    };
-
-    void loadSitekey();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  useEffect(
+    () =>
+      Effect.runCallback(loadTurnstileSitekey, {
+        onExit: (exit) => {
+          if (Exit.isSuccess(exit)) {
+            setTurnstileSitekey(exit.value);
+          }
+        },
+      }),
+    []
+  );
 
   useEffect(
     () =>

@@ -9,7 +9,7 @@ import {
 } from "effect/Schema";
 
 /** Parsed message submitted through the website contact form. */
-const ContactMessageSchema = Struct({
+export const ContactMessageSchema = Struct({
   name: SchemaString.pipe(check(isMinLength(1), isMaxLength(120))),
   email: SchemaString.pipe(
     check(

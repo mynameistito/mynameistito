@@ -1,3 +1,4 @@
+import { Button } from "@ui-sdk/react/button";
 import {
   Select,
   SelectContent,
@@ -136,7 +137,7 @@ const OtherProjects = ({
         </div>
       ))}
       {collapsedNames.size > 0 && (
-        <button
+        <Button
           className="button button-secondary md:hidden"
           onClick={() => {
             setIsExpanded(true);
@@ -144,7 +145,7 @@ const OtherProjects = ({
           type="button"
         >
           Show {collapsedNames.size} more
-        </button>
+        </Button>
       )}
     </section>
   );
@@ -206,13 +207,13 @@ export const ProjectDirectory = ({
           <output className="m-0 block text-muted">
             No projects match the current filters.
           </output>
-          <button
+          <Button
             className="link-accent"
             onClick={onClearFilters}
             type="button"
           >
             Clear filters
-          </button>
+          </Button>
         </div>
       )}
 
