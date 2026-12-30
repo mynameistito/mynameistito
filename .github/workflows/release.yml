@@ -49,7 +49,7 @@ jobs:
           package-manager-cache: false
 
       - name: Upgrade npm
-        run: npm install --global npm@11.15.0
+        run: npm install --global npm@12.2.3
 
       - name: Verify npm staged publishing support
         run: |
@@ -82,7 +82,7 @@ jobs:
         id: onepassword
         uses: 1Password/load-secrets-action@55bb48c218ea7595f76ba4566718d9d09d9ab9c8 # v5.0.2
         with:
-          version: 2.39.0
+          version: 2.44.0
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           GH_APP_ID: op://i56qshgciuy4cdg4pjrilaeriy/42szi44u2t6lu4d5jnr3a2hbae/ID
