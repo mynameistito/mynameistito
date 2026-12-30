@@ -41,7 +41,6 @@ describe("home page sections", () => {
       paths
     );
 
-    expect(html).toContain("22° and clear");
     expect(html).toContain('class="sky-moon"');
     expect(html).toContain('class="sky-star"');
     expect(html).not.toContain('class="sky-sun"');

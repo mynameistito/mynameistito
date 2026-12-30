@@ -563,6 +563,9 @@
       color-mix(in oklab, var(--sky-bottom), var(--gloom) var(--gloom-amount))
     );
     color: var(--sky-ink);
+    /* Avatar tiles use the same sky without live weather or solar data. */
+    --darkness: 0;
+    --sun-height: 1;
     --night: calc(100% * var(--darkness));
     --day: calc(100% * var(--sun-height));
     --warm-top: #a9c6de;
@@ -600,29 +603,49 @@
     --warm-shade: #dfa878;
   }
 
-  .sky[data-dark="true"] {
-    --sky-ink: #f1f5f9;
+  /* Keep the copy legible over mid-tone skies and passing clouds at twilight. */
+  .sky {
+    --backing: #edf5ff;
+    --backing-opacity: calc(var(--darkness) * 0.8);
   }
 
-  /* Keep the copy legible over mid-tone skies and passing clouds at twilight. */
-  .sky:where([data-phase="dawn"], [data-phase="dusk"])::before {
+  .sky[data-dark="true"] {
+    --sky-ink: #f1f5f9;
+    --backing: #0c1626;
+    --backing-opacity: calc((1 - var(--darkness)) * 0.9);
+  }
+
+  .sky:is([data-phase="dawn"], [data-phase="dusk"])::before {
     position: absolute;
     z-index: -1;
     inset: 0;
     background: linear-gradient(
       to right,
-      var(--backing) min(80%, 360px),
-      transparent min(120%, 560px)
+      var(--backing) 350px,
+      transparent 490px
     );
+    opacity: var(--backing-opacity);
     content: "";
     pointer-events: none;
-    --backing: #edf5ff;
-    opacity: calc(var(--darkness) * 0.8);
   }
 
-  .sky[data-dark="true"]::before {
-    --backing: #0c1626;
-    opacity: calc((1 - var(--darkness)) * 0.9);
+  @media (max-width: 767px) {
+    .sky:is([data-phase="dawn"], [data-phase="dusk"])::before {
+      background: linear-gradient(
+        var(--backing) calc(100% - 300px),
+        transparent calc(100% - 230px)
+      );
+    }
+
+    .sky:is([data-phase="dawn"], [data-phase="dusk"]) .sky-credit::before {
+      position: absolute;
+      z-index: -1;
+      inset: -6px;
+      border-radius: 8px;
+      background: var(--backing);
+      opacity: var(--backing-opacity);
+      content: "";
+    }
   }
 
   .sky[data-weather="overcast"],
