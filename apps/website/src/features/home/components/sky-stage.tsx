@@ -67,12 +67,15 @@ export const SkyScene = ({
       className="sky rounded-3xl md:min-h-115"
       data-phase={sky.phase}
       data-weather={condition}
+      data-dark={sky.darkness >= 0.45}
       style={{
+        "--darkness": sky.darkness,
         "--drift": driftDuration(windSpeed),
+        "--sun-height": sky.sunHeight,
         "--slant": windSlant(windSpeed),
       }}
     >
-      <SkyScenery condition={condition} isNight={sky.phase === "night"} />
+      <SkyScenery condition={condition} sky={sky} />
       {condition === "storm" && <Lightning />}
       <div className="sky-copy grid justify-items-start gap-4 p-6 md:max-w-107 md:p-10">
         <p className="m-0 text-small">

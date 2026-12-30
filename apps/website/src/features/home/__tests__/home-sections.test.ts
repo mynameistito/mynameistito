@@ -25,6 +25,27 @@ describe("home page sections", () => {
     expect(html).not.toContain("Open-Meteo");
   });
 
+  it("shows a moon and stars instead of the sun at 9:11 pm in late December", async () => {
+    const renderedAt = Date.parse("2026-12-30T21:11:00+13:00");
+
+    const html = await renderWithRouter(
+      createElement(SkyStage, {
+        renderedAt,
+        weather: {
+          observedAt: renderedAt,
+          condition: "clear",
+          temperature: 22,
+          windSpeed: 5,
+        },
+      }),
+      paths
+    );
+
+    expect(html).toContain('class="sky-moon"');
+    expect(html).toContain('class="sky-star"');
+    expect(html).not.toContain('class="sky-sun"');
+  });
+
   it("describes recent weather and drops a stale reading", async () => {
     const renderedAt = Date.parse("2026-12-30T01:42:30Z");
 

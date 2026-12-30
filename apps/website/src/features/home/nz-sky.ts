@@ -8,6 +8,10 @@ type SkyPhase = (typeof skyPhases)[number];
 /** New Zealand's current sky and clock. */
 export interface NzSky {
   readonly phase: SkyPhase;
+  /** From the horizon (0) to the daytime position (1). */
+  readonly sunHeight: number;
+  /** From sunset (0) to the end of civil twilight (1), reversed at dawn. */
+  readonly darkness: number;
   /** The local time, such as `3:24 pm`. */
   readonly time: string;
 }
@@ -24,6 +28,12 @@ const dayMs = 86_400_000;
 const twilightDegrees = 6;
 
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+
+// Apparent sunset accounts for refraction and the sun's radius.
+const horizon = Math.sin(toRadians(-0.833));
+const twilight = Math.sin(toRadians(twilightDegrees));
+
+const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
 /** Finds the sun over Hamilton, using the Astronomical Almanac's approximation.
  * @param now - The moment to describe, in milliseconds.
@@ -63,10 +73,7 @@ const sunAt = (now: number) => {
   };
 };
 
-const phaseAt = (now: number): SkyPhase => {
-  const { height, isRising } = sunAt(now);
-  const twilight = Math.sin(toRadians(twilightDegrees));
-
+const phaseAt = (height: number, isRising: boolean): SkyPhase => {
   if (height > twilight) {
     return "day";
   }
@@ -82,8 +89,14 @@ const phaseAt = (now: number): SkyPhase => {
  * @param now - The moment to describe, in milliseconds.
  * @returns The New Zealand sky phase and local time.
  */
-export const nzSkyAt = (now: number): NzSky => ({
-  phase: phaseAt(now),
-  // Browsers and the server can differ in the space and case around am and pm.
-  time: timeFormat.format(now).replaceAll(/\s/gu, " ").toLowerCase(),
-});
+export const nzSkyAt = (now: number): NzSky => {
+  const { height, isRising } = sunAt(now);
+
+  return {
+    phase: phaseAt(height, isRising),
+    sunHeight: clamp((height - horizon) / (twilight - horizon)),
+    darkness: clamp((horizon - height) / (horizon + twilight)),
+    // Browsers and the server can differ in the space and case around am and pm.
+    time: timeFormat.format(now).replaceAll(/\s/gu, " ").toLowerCase(),
+  };
+};

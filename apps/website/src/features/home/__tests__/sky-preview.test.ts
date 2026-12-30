@@ -40,6 +40,15 @@ describe("the sky test page", () => {
     ).toStrictEqual({ time: "night", weather: "clear", wind: "breezy" });
   });
 
+  it("keeps the moon and stars hidden behind fog at dusk", async () => {
+    const html = await renderPreview({ time: "dusk", weather: "fog" });
+
+    expect(html).toContain("15° and foggy");
+    expect(html).toContain('id="sky-fog"');
+    expect(html).not.toContain('class="sky-moon"');
+    expect(html).not.toContain('class="sky-star"');
+  });
+
   it("draws the chosen sky", async () => {
     const snow = await renderPreview({ time: "night", weather: "snow" });
     const none = await renderPreview({ weather: "none" });
