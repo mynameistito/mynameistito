@@ -61,7 +61,6 @@ export interface AppEnv {
   readonly MDFROMX_API_KEY?: Redacted.Redacted;
   readonly LASTFM_API_KEY?: Redacted.Redacted;
   readonly LASTFM_USERNAME?: string;
-  readonly PREVIEW_TOOLS?: string;
   readonly OPEN_SOURCE_KV?: OpenSourceKVBinding;
   readonly PACKAGES_REFRESH?: PackagesRefreshBinding;
   readonly VISITOR_COUNTER?: {
@@ -91,7 +90,6 @@ export interface RuntimeBindings {
   readonly MDFROMX_API_KEY?: string;
   readonly LASTFM_API_KEY?: string;
   readonly LASTFM_USERNAME?: string;
-  readonly PREVIEW_TOOLS?: string;
   readonly OPEN_SOURCE_KV?: OpenSourceKVBinding;
   readonly PACKAGES_REFRESH?: PackagesRefreshBinding;
   readonly VISITOR_COUNTER?: AppEnv["VISITOR_COUNTER"];
@@ -131,13 +129,6 @@ export const createAppEnv = (bindings: RuntimeBindings): AppEnv => ({
       ? Redacted.make(bindings.LASTFM_API_KEY)
       : undefined,
 });
-
-/** Checks the lock on test pages, which only non-production stages open.
- * @param appEnv - The application environment.
- * @returns Whether test pages may be shown.
- */
-export const arePreviewToolsEnabled = (appEnv: AppEnv): boolean =>
-  appEnv.PREVIEW_TOOLS === "enabled";
 
 /** Loads and redacts Worker bindings at the runtime configuration boundary.
  * @returns The Effect yielding bindings available to server operations.

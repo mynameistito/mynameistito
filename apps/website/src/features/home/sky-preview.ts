@@ -31,6 +31,13 @@ const windSpeeds: Record<SkyPreview["wind"], number> = {
   gale: 70,
 };
 
+/** Checks the lock on the test page. Pull request builds set the variable, and
+ * production builds never do.
+ * @returns Whether this build may show the test page.
+ */
+export const isSkyPreviewEnabled = (): boolean =>
+  import.meta.env.DEV || import.meta.env.VITE_PREVIEW_TOOLS === "enabled";
+
 /** The choices as they arrive in the URL, before validation. */
 interface SkyPreviewSearch {
   readonly time?: unknown;

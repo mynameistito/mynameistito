@@ -7,6 +7,7 @@ import {
 
 import { SkyScene } from "@/features/home/components/sky-stage";
 import {
+  isSkyPreviewEnabled,
   parseSkyPreview,
   previewTimes,
   previewWeathers,
@@ -14,7 +15,6 @@ import {
   skyForPreview,
 } from "@/features/home/sky-preview";
 import type { SkyPreview } from "@/features/home/sky-preview";
-import { getPreviewToolsEnabled } from "@/server/functions/preview-tools";
 
 const controls = [
   { label: "Time", name: "time", options: previewTimes },
@@ -69,8 +69,8 @@ const SkyPreviewPage = () => {
 
 export const Route = createFileRoute("/sky")({
   validateSearch: parseSkyPreview,
-  loader: async () => {
-    if (!(await getPreviewToolsEnabled())) {
+  loader: () => {
+    if (!isSkyPreviewEnabled()) {
       throw Object.assign(new Error("Page not found."), notFound());
     }
   },

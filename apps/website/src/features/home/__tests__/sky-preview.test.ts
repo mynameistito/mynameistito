@@ -1,10 +1,13 @@
 import { createElement } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithRouter } from "@/__tests__/render-with-router";
-import { arePreviewToolsEnabled, createAppEnv } from "@/env";
 import { SkyScene } from "@/features/home/components/sky-stage";
-import { parseSkyPreview, skyForPreview } from "@/features/home/sky-preview";
+import {
+  isSkyPreviewEnabled,
+  parseSkyPreview,
+  skyForPreview,
+} from "@/features/home/sky-preview";
 
 const renderPreview = async (search: Parameters<typeof parseSkyPreview>[0]) =>
   await renderWithRouter(
@@ -13,16 +16,19 @@ const renderPreview = async (search: Parameters<typeof parseSkyPreview>[0]) =>
   );
 
 describe("the sky test page", () => {
-  it("stays locked unless the deployment enables it", () => {
-    expect(arePreviewToolsEnabled(createAppEnv({}))).toBeFalsy();
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
 
-    expect(
-      arePreviewToolsEnabled(createAppEnv({ PREVIEW_TOOLS: "disabled" }))
-    ).toBeFalsy();
+  it("stays locked unless the build enables it", () => {
+    vi.stubEnv("DEV", false);
+    vi.stubEnv("VITE_PREVIEW_TOOLS", "");
 
-    expect(
-      arePreviewToolsEnabled(createAppEnv({ PREVIEW_TOOLS: "enabled" }))
-    ).toBeTruthy();
+    expect(isSkyPreviewEnabled()).toBeFalsy();
+
+    vi.stubEnv("VITE_PREVIEW_TOOLS", "enabled");
+
+    expect(isSkyPreviewEnabled()).toBeTruthy();
   });
 
   it("replaces unknown choices from the URL", () => {
