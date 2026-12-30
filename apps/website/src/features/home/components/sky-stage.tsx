@@ -39,6 +39,13 @@ const descriptions: Record<SkyWeather["condition"], string> = {
 const driftDuration = (windSpeed: number) =>
   `${Math.round(Math.max(20, 1600 / (windSpeed + 12)))}s`;
 
+/** Turns wind speed into how far rain and snow lean.
+ * @param windSpeed - The wind speed in kilometres per hour.
+ * @returns The lean as a CSS angle.
+ */
+const windSlant = (windSpeed: number) =>
+  `${Math.round(Math.min(windSpeed / 2, 30))}deg`;
+
 /** Draws the home page opening for a given sky.
  * @param sky - The time of day to draw.
  * @param weather - The weather to draw, or `null` when it is unknown.
@@ -52,6 +59,7 @@ export const SkyScene = ({
   readonly weather: SkyWeather | null;
 }) => {
   const condition = weather?.condition ?? "partly-cloudy";
+  const windSpeed = weather?.windSpeed ?? 15;
 
   return (
     <section aria-label="Introduction" className="grid gap-3">
@@ -59,7 +67,10 @@ export const SkyScene = ({
         className="sky rounded-3xl md:min-h-115"
         data-phase={sky.phase}
         data-weather={condition}
-        style={{ "--drift": driftDuration(weather?.windSpeed ?? 15) }}
+        style={{
+          "--drift": driftDuration(windSpeed),
+          "--slant": windSlant(windSpeed),
+        }}
       >
         <SkyScenery condition={condition} isNight={sky.phase === "night"} />
         <div className="sky-copy grid justify-items-start gap-4 p-6 md:max-w-107 md:p-10">

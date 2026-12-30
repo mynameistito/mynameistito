@@ -595,7 +595,7 @@
     --cloud-shade: #2d4761;
     --gloom: #1c2733;
     --rain: #4d6b89;
-    --snow: #d5e1ec;
+    --snow: #a3b8cc;
     --sun: #f3ecd2;
   }
 
@@ -624,6 +624,33 @@
 
   .sky[data-weather] {
     container-type: inline-size;
+    --daylight: brightness(1);
+    --weather-light: brightness(1);
+  }
+
+  /* Tito stands in the same light as the sky. */
+  .sky[data-weather] .sky-avatar {
+    filter: var(--daylight) var(--weather-light);
+  }
+
+  .sky[data-weather]:is([data-phase="dawn"], [data-phase="dusk"]) {
+    --daylight: brightness(0.94) sepia(0.14);
+  }
+
+  .sky[data-weather][data-phase="night"] {
+    --daylight: brightness(0.66) saturate(0.85);
+  }
+
+  .sky:is([data-weather="overcast"], [data-weather="fog"]) {
+    --weather-light: brightness(0.95) saturate(0.92);
+  }
+
+  .sky[data-weather="rain"] {
+    --weather-light: brightness(0.9) saturate(0.88);
+  }
+
+  .sky[data-weather="storm"] {
+    --weather-light: brightness(0.82) saturate(0.82);
   }
 
   /* Without a gap between the text and Tito, bright shapes move below the text. */
@@ -644,21 +671,52 @@
     animation-delay: calc(var(--drift) * var(--pace) * var(--start) * -1);
   }
 
-  .sky-rain {
-    animation: sky-fall-rain 0.7s linear infinite;
+  .sky-deck {
+    animation: sky-deck calc(var(--drift) * var(--pace)) linear infinite;
   }
 
-  .sky-snow {
-    animation: sky-fall-snow 9s linear infinite;
+  .sky-star {
+    animation: sky-twinkle 3s ease-in-out infinite alternate;
+    animation-delay: calc(var(--start) * -6s);
   }
 
-  .sky-fog {
-    opacity: 0.45;
+  /* Leans rain and snow the way the clouds are heading. */
+  .sky-wind {
+    transform: skewX(var(--slant));
+  }
+
+  .sky-fall {
+    animation: sky-fall calc(var(--pace) * 1s) linear infinite;
+  }
+
+  .sky-sway {
     animation: sky-sway 16s ease-in-out infinite alternate;
   }
 
-  .sky-fog:nth-child(2) {
+  .sky-sway:nth-child(2) {
     animation-direction: alternate-reverse;
+  }
+
+  /* Weather between Tito and the text: drifting fog, or a flash of lightning. */
+  .sky:is([data-weather="fog"], [data-weather="storm"])::after {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    content: "";
+    pointer-events: none;
+  }
+
+  .sky[data-weather="fog"]::after {
+    background: linear-gradient(
+      transparent 25%,
+      color-mix(in srgb, var(--cloud) 60%, transparent) 85%
+    );
+  }
+
+  .sky[data-weather="storm"]::after {
+    background: #eef4ff;
+    opacity: 0;
+    animation: sky-flash 9s linear infinite;
   }
 
   .sky-bolt {
@@ -668,7 +726,7 @@
 
   @keyframes sky-drift {
     from {
-      transform: translateX(-180px);
+      transform: translateX(-320px);
     }
 
     to {
@@ -676,15 +734,47 @@
     }
   }
 
-  @keyframes sky-fall-rain {
+  @keyframes sky-deck {
+    from {
+      transform: translateX(-480px);
+    }
+
     to {
-      transform: translateY(120px);
+      transform: translateX(0);
     }
   }
 
-  @keyframes sky-fall-snow {
+  @keyframes sky-twinkle {
+    from {
+      opacity: 1;
+    }
+
     to {
-      transform: translateY(160px);
+      opacity: 0.35;
+    }
+  }
+
+  @keyframes sky-fall {
+    to {
+      transform: translateY(var(--fall));
+    }
+  }
+
+  /* Two flashes at most, then nine quiet seconds. */
+  @keyframes sky-flash {
+    0%,
+    90%,
+    93%,
+    100% {
+      opacity: 0;
+    }
+
+    91.5% {
+      opacity: 0.25;
+    }
+
+    94.5% {
+      opacity: 0.18;
     }
   }
 
@@ -714,15 +804,17 @@
   /* The global rule only shortens animations, which would make these flicker. */
   @media (prefers-reduced-motion: reduce) {
     .sky-cloud,
-    .sky-rain,
-    .sky-snow,
-    .sky-fog,
-    .sky-bolt {
+    .sky-deck,
+    .sky-star,
+    .sky-fall,
+    .sky-sway,
+    .sky-bolt,
+    .sky[data-weather]::after {
       animation: none;
     }
 
     .sky-cloud {
-      transform: translateX(calc(-180px + 1120px * var(--start)));
+      transform: translateX(calc(-320px + 1260px * var(--start)));
     }
 
     .sky-bolt {
@@ -737,6 +829,24 @@
     bottom: 0;
     width: 100%;
     height: 290px;
+  }
+
+  /* On phones, a covered sky fills the card instead of starting below the text. */
+  @media (max-width: 767px) {
+    .sky:is(
+        [data-weather="overcast"],
+        [data-weather="fog"],
+        [data-weather="rain"],
+        [data-weather="snow"],
+        [data-weather="storm"]
+      )
+      .sky-scenery {
+      height: 100%;
+    }
+
+    .sky-bolt {
+      transform: translate(150px, 130px);
+    }
   }
 
   .sky-button {
@@ -758,6 +868,8 @@
   }
 
   .sky-avatar {
+    position: relative;
+    z-index: -1;
     display: block;
     width: 330px;
     max-width: none;
@@ -775,7 +887,6 @@
 
     .sky-avatar {
       position: absolute;
-      z-index: -1;
       right: -56px;
       bottom: -56px;
       width: 500px;

@@ -3,107 +3,243 @@ import type { SkyWeather } from "@/features/home/weather-conditions";
 type Condition = SkyWeather["condition"];
 
 const stars = [
-  [505, 60],
-  [585, 28],
-  [650, 96],
-  [470, 150],
-  [540, 210],
-  [845, 40],
-  [890, 130],
-  [430, 36],
-  [610, 160],
-  [400, 250],
+  { size: 4, start: 0.1, x: 530, y: 84 },
+  { size: 3, start: 0.7, x: 585, y: 28 },
+  { size: 4, start: 0.4, x: 650, y: 96 },
+  { size: 3, start: 0.9, x: 470, y: 150 },
+  { size: 4, start: 0.2, x: 540, y: 210 },
+  { size: 4, start: 0.6, x: 845, y: 40 },
+  { size: 3, start: 0.3, x: 890, y: 130 },
+  { size: 3, start: 0.8, x: 430, y: 36 },
+  { size: 2, start: 0.5, x: 610, y: 160 },
+  { size: 3, start: 0, x: 400, y: 250 },
+  { size: 2, start: 0.35, x: 548, y: 112 },
+  { size: 2, start: 0.75, x: 702, y: 44 },
+  { size: 2, start: 0.15, x: 770, y: 22 },
+  { size: 2, start: 0.55, x: 812, y: 104 },
+  { size: 2, start: 0.95, x: 452, y: 296 },
+  { size: 2, start: 0.25, x: 368, y: 20 },
+  { size: 2, start: 0.65, x: 904, y: 62 },
+  { size: 2, start: 0.45, x: 498, y: 262 },
 ] as const;
 
 /** Pixel clouds, drawn from their own top left corner. */
 const cloudArt = [
-  { body: "M0 24h40V0h72v24h56v32H0z", shade: "M0 46h168v10H0z" },
-  { body: "M0 20h32V0h64v20h48v28H0z", shade: "M0 40h144v8H0z" },
-  { body: "M0 22h36V0h60v22h44v30H0z", shade: "M0 43h140v9H0z" },
+  {
+    body: "M8 40h16V24h24V8h24V0h40v8h16v8h24v16h16v8h8v16H0V48h8z",
+    shade: "M0 48h176v8H0z",
+  },
+  {
+    body: "M0 40h8v-8h16V16h24V8h16V0h32v8h16v16h16v8h8v8h8v8H0z",
+    shade: "M0 40h144v8H0z",
+  },
+  {
+    body: "M0 32h16V16h16V8h24V0h24v8h24v8h16v16h8v8H0z",
+    shade: "M0 32h128v8H0z",
+  },
 ] as const;
 
-/** Where each cloud starts, and how long it takes to cross relative to others. */
+/** Where each cloud starts and how far away it is. Distant ones are small and slow. */
 const clouds = [
-  { pace: 1, art: 0, start: 0.62, y: 60 },
-  { pace: 1.35, art: 2, start: 0.49, y: 308 },
-  { pace: 1.2, art: 1, start: 0.84, y: 32 },
-  { pace: 1.1, art: 1, start: 0.3, y: 130 },
-  { pace: 0.9, art: 0, start: 0.12, y: 24 },
-  { pace: 1.25, art: 2, start: 0.72, y: 180 },
-  { pace: 1.05, art: 0, start: 0.44, y: 10 },
+  { art: 1, opacity: 0.7, pace: 1.7, scale: 0.75, start: 0.7, y: 150 },
+  { art: 0, opacity: 1, pace: 1, scale: 1.25, start: 0.86, y: 34 },
+  { art: 2, opacity: 0.8, pace: 1.4, scale: 1, start: 0.47, y: 318 },
+  { art: 2, opacity: 0.65, pace: 1.85, scale: 0.7, start: 0.3, y: 200 },
+  { art: 1, opacity: 1, pace: 1.1, scale: 1.2, start: 0.18, y: 110 },
 ] as const;
 
 const cloudCounts: Record<Condition, number> = {
   clear: 1,
-  fog: 3,
-  overcast: 7,
-  "partly-cloudy": 3,
-  rain: 7,
-  snow: 6,
-  storm: 7,
+  fog: 1,
+  overcast: 5,
+  "partly-cloudy": 5,
+  rain: 4,
+  snow: 4,
+  storm: 5,
 };
 
-const Cloud = ({ art, pace, start, y }: (typeof clouds)[number]) => (
+/** One 480 pixel wide repeat of the ragged underside of a full cloud cover. */
+const deckArt =
+  "M0 0h480v40h-32v16h-56V40h-40v24h-16v8h-72v-8h-16V48h-48v16h-64v-8h-24V32H64v16H0z";
+
+const rainLayers = [
+  {
+    art: "M10 6h2v14h-2zM48 30h2v12h-2zM74 2h2v13h-2zM28 58h2v14h-2zM64 76h2v12h-2zM6 92h2v13h-2zM42 104h2v12h-2z",
+    height: 120,
+    id: "sky-rain-far",
+    opacity: 0.6,
+    pace: 0.85,
+    width: 90,
+  },
+  {
+    art: "M18 8h3v28h-3zM86 36h3v24h-3zM52 74h3v30h-3zM116 98h3v26h-3zM8 122h3v24h-3z",
+    height: 160,
+    id: "sky-rain-near",
+    opacity: 1,
+    pace: 0.55,
+    width: 134,
+  },
+] as const;
+
+const snowLayers = [
+  {
+    art: "M12 10h3v3h-3zM70 4h3v3h-3zM40 38h4v4h-4zM94 56h3v3h-3zM18 78h3v3h-3zM62 92h4v4h-4zM100 108h3v3h-3z",
+    height: 120,
+    id: "sky-snow-far",
+    opacity: 0.7,
+    pace: 11,
+    width: 112,
+  },
+  {
+    art: "M16 14h6v6h-6zM112 34h5v5h-5zM62 70h7v7h-7zM146 104h6v6h-6zM28 126h5v5h-5z",
+    height: 160,
+    id: "sky-snow-near",
+    opacity: 1,
+    pace: 8,
+    width: 166,
+  },
+] as const;
+
+const Cloud = ({
+  art,
+  opacity,
+  pace,
+  scale,
+  start,
+  y,
+}: (typeof clouds)[number]) => (
   <g className="sky-cloud" style={{ "--pace": pace, "--start": start }}>
-    <g transform={`translate(0 ${y})`}>
+    <g opacity={opacity} transform={`translate(0 ${y}) scale(${scale})`}>
       <path d={cloudArt[art].body} fill="var(--cloud)" />
       <path d={cloudArt[art].shade} fill="var(--cloud-shade)" />
     </g>
   </g>
 );
 
-const Rain = () => (
+/** Draws a grey sky: a distant sheet of cloud with a nearer one sliding over it.
+ * @returns The cloud cover.
+ */
+const CloudCover = () => (
   <>
     <pattern
-      height="120"
-      id="sky-rain"
+      height="96"
+      id="sky-deck"
       patternUnits="userSpaceOnUse"
-      width="96"
+      width="480"
     >
-      <path
-        d="M8 10h3v20H8zM56 0h3v16h-3zM32 48h3v22h-3zM80 38h3v16h-3zM14 84h3v16h-3zM62 78h3v22h-3z"
-        fill="var(--rain)"
-      />
+      <path d={deckArt} fill="var(--cloud-shade)" transform="translate(0 8)" />
+      <path d={deckArt} fill="var(--cloud)" />
     </pattern>
+    <g opacity="0.55" transform="translate(-200 0) scale(1.4)">
+      <rect
+        className="sky-deck"
+        fill="url(#sky-deck)"
+        height="96"
+        style={{ "--pace": 1.1 }}
+        width="1440"
+      />
+    </g>
     <rect
-      className="sky-rain"
-      fill="url(#sky-rain)"
-      height="600"
-      width="920"
-      y="-120"
+      className="sky-deck"
+      fill="url(#sky-deck)"
+      height="96"
+      style={{ "--pace": 0.55 }}
+      width="1440"
     />
   </>
+);
+
+const Falling = ({
+  art,
+  fill,
+  height,
+  id,
+  opacity,
+  pace,
+  width,
+}: (typeof rainLayers | typeof snowLayers)[number] & {
+  readonly fill: string;
+}) => (
+  <>
+    <pattern
+      height={height}
+      id={id}
+      patternUnits="userSpaceOnUse"
+      width={width}
+    >
+      <path d={art} fill={fill} />
+    </pattern>
+    <rect
+      className="sky-fall"
+      fill={`url(#${id})`}
+      height={460 + height}
+      opacity={opacity}
+      style={{ "--fall": `${height}px`, "--pace": pace }}
+      width="1360"
+      x="-360"
+      y={-height}
+    />
+  </>
+);
+
+const Rain = () => (
+  <g className="sky-wind">
+    {rainLayers.map((layer) => (
+      <Falling {...layer} fill="var(--rain)" key={layer.id} />
+    ))}
+  </g>
 );
 
 const Snow = () => (
-  <>
-    <pattern
-      height="160"
-      id="sky-snow"
-      patternUnits="userSpaceOnUse"
-      width="140"
-    >
-      <path
-        d="M12 14h6v6h-6zM84 2h5v5h-5zM52 52h6v6h-6zM118 66h5v5h-5zM24 104h5v5h-5zM92 118h6v6h-6z"
-        fill="var(--snow)"
-      />
-    </pattern>
-    <rect
-      className="sky-snow"
-      fill="url(#sky-snow)"
-      height="640"
-      width="920"
-      y="-160"
-    />
-  </>
+  <g className="sky-wind">
+    {snowLayers.map((layer) => (
+      <g className="sky-sway" key={layer.id}>
+        <Falling {...layer} fill="var(--snow)" />
+      </g>
+    ))}
+  </g>
 );
 
 const Fog = () => (
-  <g fill="var(--cloud)">
-    <path className="sky-fog" d="M-80 120h1080v36H-80z" />
-    <path className="sky-fog" d="M-80 214h1080v52H-80z" />
-    <path className="sky-fog" d="M-80 330h1080v70H-80z" />
-  </g>
+  <>
+    <linearGradient id="sky-fog" x2="0" y2="1">
+      <stop offset="0" stopColor="var(--cloud)" stopOpacity="0" />
+      <stop offset="0.5" stopColor="var(--cloud)" stopOpacity="0.75" />
+      <stop offset="1" stopColor="var(--cloud)" stopOpacity="0" />
+    </linearGradient>
+    <g fill="url(#sky-fog)">
+      <path className="sky-sway" d="M-80 40h1080v150H-80z" />
+      <path className="sky-sway" d="M-80 160h1080v170H-80z" />
+      <path className="sky-sway" d="M-80 290h1080v190H-80z" />
+    </g>
+  </>
+);
+
+const SunOrMoon = ({ isNight }: { readonly isNight: boolean }) => (
+  <>
+    <radialGradient id="sky-halo">
+      <stop offset="0" stopColor="var(--sun)" stopOpacity="0.6" />
+      <stop offset="0.4" stopColor="var(--sun)" stopOpacity="0.2" />
+      <stop offset="1" stopColor="var(--sun)" stopOpacity="0" />
+    </radialGradient>
+    <g className="sky-glow">
+      <circle
+        cx="476"
+        cy="64"
+        fill="url(#sky-halo)"
+        opacity={isNight ? 0.5 : 1}
+        r="130"
+      />
+      <path
+        d={
+          isNight
+            ? "M464 40h32v8h-16v8h-8v24h8v8h16v8h-32v-8h-8v-8h-8V56h8v-8h8z"
+            : "M456 40h40v8h8v40h-8v8h-40v-8h-8V48h8z"
+        }
+        fill="var(--sun)"
+      />
+    </g>
+  </>
 );
 
 /** Draws the sky behind Tito for the time of day and weather.
@@ -129,35 +265,28 @@ export const SkyScenery = ({
     >
       {isOpenSky &&
         isNight &&
-        stars.map(([x, y]) => (
+        stars.map(({ size, start, x, y }) => (
           <rect
+            className="sky-star"
             fill="var(--sky-ink)"
-            height="4"
-            key={`${x}-${y}`}
-            width="4"
+            height={size}
+            key={start}
+            style={{ "--start": start }}
+            width={size}
             x={x}
             y={y}
           />
         ))}
-      {isOpenSky && (
-        <path
-          className="sky-glow"
-          d={
-            isNight
-              ? "M464 40h32v8h-16v8h-8v24h8v8h16v8h-32v-8h-8v-8h-8V56h8v-8h8z"
-              : "M456 40h40v8h8v40h-8v8h-40v-8h-8V48h8z"
-          }
-          fill="var(--sun)"
-        />
-      )}
+      {isOpenSky && <SunOrMoon isNight={isNight} />}
       {clouds.slice(0, cloudCounts[condition]).map((cloud) => (
         <Cloud {...cloud} key={cloud.start} />
       ))}
+      {!isOpenSky && condition !== "fog" && <CloudCover />}
       {condition === "fog" && <Fog />}
       {condition === "storm" && (
         <path
           className="sky-bolt sky-glow"
-          d="M492 116h28l-16 40h20l-44 68 12-48h-20z"
+          d="M500 96h26l-14 34h18l-22 36h14l-48 74 14-50h-16l12-34h-14z"
           fill="var(--bolt)"
         />
       )}
