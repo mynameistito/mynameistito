@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import type { Project } from "@/features/projects/project";
-import { filterProjects } from "@/features/projects/project-filter";
+import {
+  filterProjects,
+  groupByLanguage,
+  listLanguages,
+} from "@/features/projects/project-filter";
 
 const defaults = {
   archived: false,
@@ -33,6 +37,14 @@ const projects: readonly Project[] = [
 ];
 
 describe("project filters", () => {
+  it("lists each language once in alphabetical order", () => {
+    expect(listLanguages(projects)).toStrictEqual([
+      "JavaScript",
+      "Rust",
+      "TypeScript",
+    ]);
+  });
+
   it("returns all projects in their original order without filters", () => {
     expect(filterProjects(projects, "")).toStrictEqual(projects);
   });
@@ -88,5 +100,30 @@ describe("project filters", () => {
   it("returns no results for an unmatched query or an empty directory", () => {
     expect(filterProjects(projects, "missing")).toStrictEqual([]);
     expect(filterProjects([], "tools", "Rust")).toStrictEqual([]);
+  });
+});
+
+describe("project language groups", () => {
+  it("groups by primary language with the largest group first", () => {
+    const [zeta, alpha, middle] = projects;
+
+    expect(groupByLanguage([alpha, zeta, middle])).toStrictEqual([
+      { language: "TypeScript", projects: [zeta, middle] },
+      { language: "Rust", projects: [alpha] },
+    ]);
+  });
+
+  it("collects projects without a language in a final Other group", () => {
+    const [zeta] = projects;
+    const unlabelled = { ...zeta, languages: [] };
+
+    expect(groupByLanguage([unlabelled, unlabelled, zeta])).toStrictEqual([
+      { language: "TypeScript", projects: [zeta] },
+      { language: "Other", projects: [unlabelled, unlabelled] },
+    ]);
+  });
+
+  it("returns no groups for an empty directory", () => {
+    expect(groupByLanguage([])).toStrictEqual([]);
   });
 });

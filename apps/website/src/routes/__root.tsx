@@ -1,5 +1,4 @@
 import {
-  Link,
   HeadContent,
   Scripts,
   createRootRoute,
@@ -7,8 +6,8 @@ import {
 } from "@tanstack/react-router";
 
 import { NotFoundPage } from "@/components/not-found-page";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { SocialDock } from "@/features/social/components/dock";
 import { socialMeta } from "@/features/social/meta";
 import { VisitorTracker } from "@/features/visitors/components/tracker";
 
@@ -27,36 +26,25 @@ const RootDocument = ({ children }: { children: React.ReactNode }) => {
     select: (state) => state.location.pathname,
   });
 
-  const isHome = pathname === "/" || pathname === "/links";
-  const isProjectIndex = pathname === "/projects" || pathname === "/projects/";
-  const isProjectDetail = pathname.startsWith("/projects/") && !isProjectIndex;
-  const backLabel = isProjectDetail ? "Projects" : "Home";
-  const headerLabel = isProjectIndex ? "Portfolio" : backLabel;
+  const isLinkHub = pathname === "/links";
 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
-      <body className="min-h-screen bg-page font-sans text-text antialiased">
+      <body className="flex min-h-dvh flex-col bg-page font-sans text-text antialiased">
         <VisitorTracker>
-          {!isHome && (
-            <SiteHeader
-              backLabel={headerLabel}
-              backTo={isProjectDetail ? "/projects" : "/"}
-            />
+          {isLinkHub ? (
+            children
+          ) : (
+            <div className="site-frame">
+              <SiteHeader />
+              <div className="site-content">{children}</div>
+              <SiteFooter />
+            </div>
           )}
-          {children}
-          <SocialDock />
         </VisitorTracker>
-        <footer className="page-shell pb-4 text-center">
-          <Link
-            className="text-xs text-muted transition-colors hover:text-text"
-            to="/privacy"
-          >
-            Privacy
-          </Link>
-        </footer>
         <Scripts />
       </body>
     </html>

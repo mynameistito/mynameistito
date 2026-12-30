@@ -15,15 +15,14 @@ const getOgImage = ({ request }: { readonly request: Request }) => {
   );
 
   return new ImageResponse(
-    <div tw="relative flex h-full w-full flex-col items-start justify-center bg-[#111318] px-[88px] py-[76px] text-[#f4f4f5]">
-      <div tw="mb-[34px] h-[8px] w-[64px] bg-[#c4f06b]" />
+    <div tw="relative flex h-full w-full flex-col items-start justify-center bg-[#101214] px-[88px] py-[76px] text-[#eef0f2]">
       <div tw="max-w-[1000px] text-[76px] leading-[1.05] font-bold tracking-[-3px]">
         {title}
       </div>
-      <div tw="mt-[28px] max-w-[920px] text-[30px] leading-[1.35] text-[#b2b6c1]">
+      <div tw="mt-[28px] max-w-[920px] text-[30px] leading-[1.35] text-[#9ba3ab]">
         {description}
       </div>
-      <div tw="absolute right-[56px] bottom-[42px] text-[23px] font-semibold text-[#c4f06b]">
+      <div tw="absolute right-[56px] bottom-[42px] text-[23px] font-semibold text-[#86c1ec]">
         mynameistito.com
       </div>
     </div>,

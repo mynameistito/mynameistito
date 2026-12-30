@@ -70,6 +70,9 @@ jobs:
 
       - name: Run task
         run: bun run ${{ matrix.task }}
+        env:
+          # Opens test pages such as /sky in pull request previews only.
+          VITE_PREVIEW_TOOLS: ${{ github.event_name == 'pull_request' && 'enabled' || '' }}
 
       - name: Upload Alchemy Worker preview bundle
         if: matrix.task == 'build'

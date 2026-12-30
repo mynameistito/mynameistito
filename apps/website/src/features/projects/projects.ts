@@ -15,6 +15,7 @@ import {
   orderProjectRepositories,
   readPinnedRepositoryNames,
 } from "@/features/projects/catalog";
+import { fallbackDescription } from "@/features/projects/project";
 import type { Project } from "@/features/projects/project";
 import { GitHub, GitHubRequestError } from "@/integrations/github/client";
 import type { Repository } from "@/integrations/github/client";
@@ -87,7 +88,8 @@ const fetchProjects = Effect.gen(function* fetchProjects() {
 
     const project: Project = {
       name: repository.name,
-      description: repository.description ?? `${repository.name} on GitHub.`,
+      description:
+        repository.description ?? fallbackDescription(repository.name),
       languages:
         repository.language === null || repository.language === undefined
           ? []

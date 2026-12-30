@@ -1,99 +1,155 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 
 import { ExperienceSection } from "@/components/experience-section";
-import { HomeProfile, SiteHeader } from "@/components/site-header";
 import { profile } from "@/domain/profile";
-import { ProjectList } from "@/features/projects/components/project-list";
+import type { ActivitySummary } from "@/features/home/activity";
+import { ActivityTotals } from "@/features/home/components/activity-totals";
+import { SkyStage } from "@/features/home/components/sky-stage";
+import type { Weather } from "@/features/home/weather";
+import { FeaturedProjects } from "@/features/projects/components/featured-projects";
+import { isProjectVisible } from "@/features/projects/project";
 import { siteUrl, socialMeta } from "@/features/social/meta";
+import { getActivity } from "@/server/functions/activity";
 import { getProjects } from "@/server/functions/projects";
+import { getWeather } from "@/server/functions/weather";
 
-const Home = () => (
-  // Keep the landing page's featured rows in sync with the GitHub pins.
-  <HomeContent />
-);
+const emptyActivity: ActivitySummary = {
+  packages: null,
+  pullRequests: null,
+  usage: null,
+};
 
-const HomeContent = () => {
-  const projects = Route.useLoaderData();
+/** Keeps the home page available when the optional totals fail to load.
+ * @returns The totals, or an empty summary when the request fails.
+ */
+const safelyGetActivity = async (): Promise<ActivitySummary> => {
+  try {
+    return await getActivity();
+  } catch {
+    return emptyActivity;
+  }
+};
+
+/** Keeps the home page available when the weather fails to load.
+ * @returns The weather, or `null` when the request fails.
+ */
+const safelyGetWeather = async () => {
+  try {
+    return await getWeather();
+  } catch {
+    return null;
+  }
+};
+
+const refreshIntervalMs = 15 * 60 * 1000;
+
+/** Keeps the weather current on a page that stays open, or is returned to.
+ * @param initial - The weather the page loaded with.
+ * @param loadedAt - When the page loaded it, in milliseconds.
+ * @returns The newest weather, keeping the last reading when a request fails.
+ */
+const useCurrentWeather = (initial: Weather | null, loadedAt: number) => {
+  const [latest, setLatest] = useState<Weather | null>(null);
+
+  useEffect(() => {
+    let checkedAt = loadedAt;
+
+    const refreshWhenDue = async () => {
+      if (
+        document.visibilityState !== "visible" ||
+        Date.now() - checkedAt < refreshIntervalMs
+      ) {
+        return;
+      }
+
+      const previousCheck = checkedAt;
+      checkedAt = Date.now();
+      const weather = await safelyGetWeather();
+
+      if (weather === null) {
+        checkedAt = previousCheck;
+      } else {
+        setLatest(weather);
+      }
+    };
+
+    const refresh = () => {
+      void refreshWhenDue();
+    };
+
+    const timer = setInterval(refresh, 60_000);
+    document.addEventListener("visibilitychange", refresh);
+
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [loadedAt]);
+
+  return latest ?? initial;
+};
+
+const Home = () => {
+  const { activity, projects, renderedAt, weather } = Route.useLoaderData();
+
+  const currentWeather = useCurrentWeather(weather, renderedAt);
+
+  const featuredProjects = projects
+    .filter((project) => project.featured)
+    .slice(0, 3);
 
   return (
-    <main className="page-shell pt-page-top pb-page-bottom">
-      <SiteHeader />
-      <HomeProfile />
-
-      <section aria-label="About Tito" className="mt-2 grid gap-3.5">
-        <h1 className="sr-only">Tito</h1>
-        <p className="m-0 text-base leading-copy tracking-copy text-muted">
-          I like messing with things and seeing where they go.
-        </p>
-        <p className="m-0 text-base leading-copy tracking-copy text-muted">
-          I&apos;m a developer from New Zealand. I build tools, services, and
-          experiments around whatever has my attention. Have a look at my{" "}
-          <Link className="text-text underline" to="/projects">
-            projects
-          </Link>{" "}
-          or see what I&apos;ve been contributing to in{" "}
-          <Link className="text-text underline" to="/open-source">
-            open source
-          </Link>
-          , browse my{" "}
-          <Link className="text-text underline" to="/packages">
-            npm packages
-          </Link>
-          , or read the{" "}
-          <Link className="text-text underline" to="/blog">
-            blog
-          </Link>
-          .
-        </p>
-      </section>
-
-      <ExperienceSection />
-
-      <section
-        aria-labelledby="projects-title"
-        className="mt-section"
-        id="projects"
-      >
-        <div className="mb-3 flex min-h-7 items-center justify-between gap-6">
-          <h2
-            className="m-0 text-base leading-heading font-semibold tracking-heading text-text"
-            id="projects-title"
-          >
-            Projects
-          </h2>
-          <Link
-            className="py-1 text-xs leading-5 text-muted transition-colors hover:text-text"
-            to="/projects"
-          >
-            View all
-          </Link>
-        </div>
-        <ProjectList
-          items={projects.filter((project) => project.featured).slice(0, 3)}
-          previewOnHover
+    <main className="grid gap-16">
+      <SkyStage renderedAt={renderedAt} weather={currentWeather} />
+      {featuredProjects.length > 0 && (
+        <FeaturedProjects
+          projects={featuredProjects}
+          total={projects.filter(isProjectVisible).length}
         />
-      </section>
-
-      <section className="mt-section flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
+      )}
+      <ExperienceSection />
+      <ActivityTotals {...activity} />
+      <section
+        aria-labelledby="chat-title"
+        className="flex flex-wrap items-center justify-between gap-x-10 gap-y-4"
+      >
         <div>
-          <h2 className="m-0 text-sm font-semibold text-text">Want to chat?</h2>
-          <p className="mt-1 mb-0 text-sm text-muted">
+          <h2 className="m-0 text-section font-semibold" id="chat-title">
+            Want to chat?
+          </h2>
+          <p className="m-0 text-muted">
             Hit me up. Discord is the fastest way to reach me.
           </p>
         </div>
-        <Link
-          className="rounded-control border border-line bg-surface px-3 py-2 text-sm font-medium text-text transition-colors hover:border-accent"
-          to="/contact"
-        >
-          Hit me up
-        </Link>
+        <div className="flex flex-wrap gap-2.5">
+          <a
+            className="button button-primary"
+            href={`https://discord.com/users/${profile.discord}`}
+            rel="noreferrer"
+            target="_blank"
+          >
+            Message on Discord
+          </a>
+          <Link className="button button-secondary" to="/contact">
+            Other ways
+          </Link>
+        </div>
       </section>
     </main>
   );
 };
 
 export const Route = createFileRoute("/")({
-  loader: async () => await getProjects(),
+  loader: async () => {
+    const [projects, activity, weather] = await Promise.all([
+      getProjects(),
+      safelyGetActivity(),
+      safelyGetWeather(),
+    ]);
+
+    return { activity, projects, weather, renderedAt: Date.now() };
+  },
   component: Home,
   head: () => ({
     links: [

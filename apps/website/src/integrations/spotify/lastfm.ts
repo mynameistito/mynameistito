@@ -1,7 +1,7 @@
 import { Data, Effect, Schema } from "effect";
 
 /** A currently playing Spotify track projected from Last.fm. */
-export interface NowPlaying {
+interface NowPlaying {
   readonly title: string;
   readonly artists: readonly string[];
   readonly album: string;
@@ -49,21 +49,6 @@ const firstTrack = (
 
   return tracks;
 };
-
-/** Schema for the public now-playing response returned to the browser. */
-export const NowPlayingResponseSchema = Schema.Union([
-  Schema.Struct({
-    title: Schema.String,
-    artists: Schema.Array(Schema.String),
-    album: Schema.String,
-    albumArt: Schema.NullOr(Schema.String),
-    spotifyUrl: Schema.String,
-    isPlaying: Schema.Literal(true),
-    progressMs: Schema.Null,
-    durationMs: Schema.Null,
-  }),
-  Schema.Null,
-]);
 
 const LastFmResponseSchema = Schema.Struct({
   recenttracks: Schema.Struct({

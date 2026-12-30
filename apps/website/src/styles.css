@@ -1,103 +1,974 @@
+@layer ui-sdk;
+
 @import "tailwindcss";
-@import "@fontsource-variable/syne";
-@import "@fontsource-variable/source-sans-3";
+@import "@fontsource-variable/onest";
 
 @theme inline {
   --color-page: var(--page);
   --color-surface: var(--surface);
   --color-text: var(--text);
   --color-muted: var(--muted);
-  --color-subtle: var(--subtle);
   --color-line: var(--line);
   --color-accent: var(--accent);
-  --color-focus: var(--focus);
-  --color-surface-raised: var(--surface-raised);
-  --color-surface-hover: var(--surface-hover);
-  --color-line-strong: var(--line-strong);
-  --color-card: var(--surface);
-  --color-card-foreground: var(--text);
-  --color-foreground: var(--text);
-  --color-muted-foreground: var(--muted);
-  --color-primary: var(--accent);
-  --color-primary-foreground: var(--page);
-  --color-destructive: var(--color-pr-closed);
-  --color-secondary: var(--surface-raised);
-  --color-secondary-foreground: var(--text);
-  --color-border: var(--line);
-  --color-ring: var(--focus);
-  --color-accent-foreground: var(--text);
-  --color-pr-open: #35f58a;
-  --color-pr-merged: #b8a0ff;
-  --color-pr-closed: #ff6174;
-  --font-sans: "Source Sans 3 Variable", system-ui, sans-serif;
-  --font-display: "Syne Variable", sans-serif;
-  --text-page-title: 32px;
-  --text-meta: 14px;
-  --text-small: 12px;
-  --text-micro: 11px;
-  --text-profile: 16px;
-  --text-xs: 0.8125rem;
-  --text-sm: 0.9375rem;
-  --tracking-title: -1.2px;
-  --tracking-heading: -0.24px;
-  --tracking-copy: -0.08px;
-  --tracking-row: -0.14px;
-  --tracking-project: -0.28px;
-  --leading-copy: 1.7;
-  --leading-heading: 28px;
-  --leading-header: 22px;
-  --leading-row: 20px;
-  --leading-meta: 20px;
-  --leading-small: 18px;
-  --spacing-page-gutter: 24px;
-  --spacing-page-top: 64px;
-  --spacing-page-top-header: 80px;
-  --spacing-page-bottom: 112px;
-  --spacing-section: 40px;
-  --radius-control: 7px;
-}
-
-@layer components {
-  .page-shell {
-    width: min(calc(100% - var(--page-gutter) * 2), 825px);
-    margin-inline: auto;
-  }
-
-  .page-shell-narrow {
-    width: min(calc(100% - var(--page-gutter) * 2), 688px);
-    margin-inline: auto;
-  }
+  --color-pr-open: var(--pr-open);
+  --color-pr-merged: var(--pr-merged);
+  --font-sans: "Onest Variable", system-ui, sans-serif;
+  --text-hero: clamp(2rem, 3.6vw, 2.875rem);
+  --text-hero--line-height: 1.1;
+  --text-hero--letter-spacing: -0.025em;
+  --text-title: clamp(1.875rem, 3vw, 2.375rem);
+  --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.02em;
+  --text-stat: clamp(1.625rem, 2.6vw, 2.125rem);
+  --text-stat--line-height: 1.15;
+  --text-stat--letter-spacing: -0.02em;
+  --text-section: 1.25rem;
+  --text-section--line-height: 1.4;
+  --text-section--letter-spacing: -0.01em;
+  --text-name: 1.0625rem;
+  --text-name--line-height: 1.45;
+  --text-small: 0.9375rem;
+  --text-small--line-height: 1.5;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.5;
+  --leading-article: 1.7;
+  --radius-control: 10px;
 }
 
 :root {
   color-scheme: dark;
-  --page-gutter: 24px;
-  --page: #101112;
-  --surface: #151718;
-  --surface-raised: #1d2021;
-  --surface-hover: #141617;
-  --text: #f1f2f2;
-  --muted: #a1a4a6;
-  --subtle: #8b9093;
-  --line: #292c2e;
-  --line-strong: #363a3d;
-  --accent: #7196c8;
-  --focus: #91b5e5;
+  --page-gutter: 20px;
+  --page: #101214;
+  --surface: #1a1d20;
+  --raised: #212529;
+  --text: #eef0f2;
+  --muted: #9ba3ab;
+  --line: #2b3035;
+  --accent: #86c1ec;
+  --focus: #86c1ec;
+  --pr-open: #56c98a;
+  --pr-merged: #a99bf0;
+  --shadow: 0 12px 40px rgb(0 0 0 / 45%);
+  --usage-0: #1a1d20;
+  --usage-1: #1f3d55;
+  --usage-2: #2f668f;
+  --usage-3: #559fd3;
+  --usage-4: #a9d9fb;
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --page: #f7f8f8;
-  --surface: #ffffff;
-  --surface-raised: #f0f2f2;
-  --surface-hover: #edf0f1;
-  --text: #17191a;
-  --muted: #5f6568;
-  --subtle: #686f72;
-  --line: #e0e3e4;
-  --line-strong: #cbd0d2;
-  --accent: #3f6798;
-  --focus: #315e96;
+  --page: #fcfcfd;
+  --surface: #f0f2f4;
+  --raised: #ffffff;
+  --text: #14181c;
+  --muted: #5b646d;
+  --line: #dfe3e7;
+  --accent: #1b6aa5;
+  --focus: #1b6aa5;
+  --pr-open: #1a7f42;
+  --pr-merged: #6a4fc8;
+  --shadow: 0 12px 40px rgb(20 40 60 / 16%);
+  --usage-0: #e9ecef;
+  --usage-1: #c3def2;
+  --usage-2: #84bbe2;
+  --usage-3: #3c8bc4;
+  --usage-4: #155584;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --page-gutter: 40px;
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  a.underline {
+    text-decoration-line: underline;
+    text-decoration-color: var(--muted);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: text-decoration-color 150ms ease;
+  }
+
+  a.underline:hover {
+    text-decoration-color: currentColor;
+  }
+
+  :where(a, button, input, textarea, [tabindex]):focus-visible {
+    border-radius: 6px;
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Shell: a top bar on small screens, a side rail on large ones. */
+  .site-frame {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    width: 100%;
+    max-width: 1240px;
+    margin-inline: auto;
+    padding-inline: var(--page-gutter);
+  }
+
+  .site-rail {
+    display: flex;
+    height: 68px;
+    flex: none;
+    align-items: center;
+  }
+
+  .site-content {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .site-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 32px;
+    padding-block: 80px 32px;
+  }
+
+  .nav-link {
+    display: block;
+    padding: 7px 12px;
+    border-radius: 8px;
+    color: var(--muted);
+    transition:
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+
+  .nav-link:hover {
+    color: var(--text);
+  }
+
+  .nav-link[aria-current="page"] {
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .icon-button,
+  .palette-trigger {
+    display: grid;
+    min-width: 40px;
+    height: 40px;
+    flex: none;
+    place-items: center;
+    border-radius: 8px;
+    color: var(--muted);
+    transition:
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+
+  .icon-button:hover,
+  .icon-button[data-open],
+  .palette-trigger:hover {
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  .palette-trigger-label {
+    display: none;
+  }
+
+  @media (min-width: 1024px) {
+    .site-frame {
+      display: grid;
+      grid-template-columns: 208px minmax(0, 1fr);
+      column-gap: 56px;
+    }
+
+    .site-rail {
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 20px;
+      padding-block: 32px 24px;
+    }
+
+    .site-content {
+      min-height: 100dvh;
+      padding-block: 32px 56px;
+    }
+
+    .site-footer {
+      grid-column: 2;
+      padding-top: 0;
+    }
+
+    .palette-trigger {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-inline: 12px;
+      background: var(--surface);
+    }
+
+    .palette-trigger-label {
+      display: inline;
+    }
+  }
+
+  /* Too short to fit the rail, so let it scroll with the page. */
+  @media (min-width: 1024px) and (max-height: 519px) {
+    .site-rail {
+      position: static;
+      height: auto;
+      align-self: start;
+    }
+  }
+
+  /* Pinned above the rail's controls whenever the window is tall enough. */
+  @media (min-width: 1024px) and (min-height: 600px) {
+    .site-rail {
+      grid-area: 1 / 1;
+    }
+
+    .site-content {
+      grid-area: 1 / 2;
+    }
+
+    .site-footer {
+      position: sticky;
+      bottom: 76px;
+      grid-area: 1 / 1;
+      flex-direction: column;
+      align-items: flex-start;
+      align-self: end;
+      gap: 6px;
+      margin-bottom: 76px;
+      padding: 0;
+    }
+  }
+
+  .button {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 18px;
+    border-radius: var(--radius-control);
+    font-weight: 500;
+    transition:
+      background-color 120ms ease,
+      opacity 120ms ease,
+      scale 120ms ease;
+  }
+
+  .button:active {
+    scale: 0.98;
+  }
+
+  .button-primary {
+    background: var(--text);
+    color: var(--page);
+  }
+
+  .button-primary:hover {
+    opacity: 0.88;
+  }
+
+  .button-secondary {
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  .button-secondary:hover {
+    background: var(--line);
+  }
+
+  .button[data-disabled] {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 9px 14px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    text-align: start;
+    transition: border-color 120ms ease;
+  }
+
+  .input:hover {
+    border-color: var(--line);
+  }
+
+  .input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+
+  .input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .link-accent {
+    width: fit-content;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .link-accent:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  /* A whole-row link whose hover area extends past the text column. */
+  .row {
+    display: grid;
+    gap: 2px 24px;
+    margin-inline: -14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    text-align: start;
+    transition: background-color 120ms ease;
+  }
+
+  .row:hover {
+    background: var(--surface);
+  }
+
+  .share-bar {
+    display: block;
+    width: var(--share);
+    min-width: 4px;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--accent);
+  }
+
+  /* UI SDK popups share one surface and one enter and exit. */
+  .popup {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--raised);
+    box-shadow: var(--shadow);
+    color: var(--text);
+    transform-origin: var(--transform-origin);
+    transition:
+      opacity 140ms ease,
+      scale 140ms ease;
+  }
+
+  .popup[data-starting-style],
+  .popup[data-ending-style] {
+    opacity: 0;
+    scale: 0.97;
+  }
+
+  .tooltip {
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: var(--text);
+    color: var(--page);
+    font-size: 13px;
+    transition: opacity 120ms ease;
+  }
+
+  .tooltip[data-starting-style],
+  .tooltip[data-ending-style] {
+    opacity: 0;
+  }
+
+  .option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .option[data-highlighted] {
+    background: var(--line);
+  }
+
+  .palette {
+    position: fixed;
+    inset: 0;
+    width: min(600px, calc(100vw - 32px));
+    max-width: none;
+    height: fit-content;
+    margin: 16px auto auto;
+    overflow: hidden;
+  }
+
+  .palette-list {
+    max-height: min(420px, calc(100dvh - 120px));
+    padding: 0 8px 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .palette-list [hidden] {
+    display: none;
+  }
+
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgb(8 12 16 / 50%);
+    transition: opacity 140ms ease;
+  }
+
+  .backdrop[data-starting-style],
+  .backdrop[data-ending-style] {
+    opacity: 0;
+  }
+
+  .menu-sheet {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    padding: 0 var(--page-gutter) 32px;
+    overflow-y: auto;
+    background: var(--page);
+    color: var(--text);
+    transition: opacity 140ms ease;
+  }
+
+  .menu-sheet[data-starting-style],
+  .menu-sheet[data-ending-style] {
+    opacity: 0;
+  }
+
+  .segmented {
+    position: relative;
+    display: flex;
+    isolation: isolate;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--surface);
+    --indicator: var(--line);
+  }
+
+  :root[data-theme="light"] .segmented {
+    --indicator: var(--raised);
+  }
+
+  .segmented-item {
+    display: flex;
+    min-height: 36px;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding-inline: 14px;
+    border-radius: 8px;
+    color: var(--muted);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 120ms ease;
+  }
+
+  .segmented-item:hover,
+  .segmented-item[data-checked] {
+    color: var(--text);
+  }
+
+  .segmented-item:has(:focus-visible) {
+    outline: 2px solid var(--focus);
+  }
+
+  .segmented-indicator {
+    position: absolute;
+    z-index: -1;
+    top: var(--segmented-control-indicator-top);
+    left: var(--segmented-control-indicator-left);
+    width: var(--segmented-control-indicator-width);
+    height: var(--segmented-control-indicator-height);
+    border-radius: 8px;
+    background: var(--indicator);
+    transition:
+      left 180ms ease,
+      width 180ms ease;
+  }
+
+  .segmented-indicator:not([data-visible]) {
+    display: none;
+  }
+
+  .segmented-indicator[data-activation-direction="none"] {
+    transition: none;
+  }
+
+  .disclosure-panel {
+    height: var(--collapsible-panel-height);
+    overflow: hidden;
+    transition: height 180ms ease;
+  }
+
+  .disclosure-panel[data-starting-style],
+  .disclosure-panel[data-ending-style] {
+    height: 0;
+  }
+
+  /* The sky behind Tito follows the sun and weather in New Zealand. */
+  .sky {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: linear-gradient(
+      color-mix(in oklab, var(--sky-top), var(--gloom) var(--gloom-amount)),
+      color-mix(in oklab, var(--sky-bottom), var(--gloom) var(--gloom-amount))
+    );
+    color: var(--sky-ink);
+    --sky-ink: #0f1f2c;
+    --cloud: #ffffff;
+    --cloud-shade: #dcebf5;
+    --bolt: #ffe27a;
+    --gloom: #a3b0ba;
+    --gloom-amount: 0%;
+    --rain: #dce8f1;
+    --snow: #ffffff;
+    --sun: #ffd86b;
+  }
+
+  .sky[data-phase="dawn"] {
+    --sky-top: #a9c6de;
+    --sky-bottom: #f6dcae;
+    --cloud: #fff3dd;
+    --cloud-shade: #ecd3b0;
+  }
+
+  .sky[data-phase="day"] {
+    --sky-top: #8ec8ef;
+    --sky-bottom: #d9eefa;
+  }
+
+  .sky[data-phase="dusk"] {
+    --sky-top: #9fb4d4;
+    --sky-bottom: #f3b877;
+    --cloud: #fbdcb4;
+    --cloud-shade: #dfa878;
+  }
+
+  .sky[data-phase="night"] {
+    --sky-top: #0c1626;
+    --sky-bottom: #2b4a6b;
+    --sky-ink: #f1f5f9;
+    --cloud: #3a5876;
+    --cloud-shade: #2d4761;
+    --gloom: #1c2733;
+    --rain: #4d6b89;
+    --snow: #a3b8cc;
+    --sun: #f3ecd2;
+  }
+
+  .sky[data-weather="overcast"],
+  .sky[data-weather="fog"],
+  .sky[data-weather="snow"] {
+    --gloom-amount: 60%;
+  }
+
+  .sky[data-weather="rain"] {
+    --gloom-amount: 75%;
+  }
+
+  .sky[data-weather="storm"] {
+    --gloom-amount: 90%;
+  }
+
+  .sky:is(
+      [data-weather="overcast"],
+      [data-weather="rain"],
+      [data-weather="storm"]
+    ):not([data-phase="night"]) {
+    --cloud: #d3dbe1;
+    --cloud-shade: #b9c4cc;
+  }
+
+  .sky[data-weather] {
+    container-type: inline-size;
+    --daylight: brightness(1);
+    --weather-light: brightness(1);
+  }
+
+  /* Tito stands in the same light as the sky. */
+  .sky[data-weather] .sky-avatar {
+    filter: var(--daylight) var(--weather-light);
+  }
+
+  .sky[data-weather]:is([data-phase="dawn"], [data-phase="dusk"]) {
+    --daylight: brightness(0.94) sepia(0.14);
+  }
+
+  .sky[data-weather][data-phase="night"] {
+    --daylight: brightness(0.66) saturate(0.85);
+  }
+
+  .sky:is([data-weather="overcast"], [data-weather="fog"]) {
+    --weather-light: brightness(0.95) saturate(0.92);
+  }
+
+  .sky[data-weather="rain"] {
+    --weather-light: brightness(0.9) saturate(0.88);
+  }
+
+  .sky[data-weather="storm"] {
+    --weather-light: brightness(0.82) saturate(0.82);
+  }
+
+  /* Without a gap between the text and Tito, bright shapes move below the text. */
+  @media (min-width: 768px) {
+    @container (max-width: 861px) {
+      .sky-glow {
+        transform: translate(-160px, 285px);
+      }
+    }
+  }
+
+  .sky-cloud {
+    animation: sky-drift calc(var(--drift) * var(--pace)) linear infinite;
+    animation-delay: calc(var(--drift) * var(--pace) * var(--start) * -1);
+  }
+
+  .sky-deck {
+    animation: sky-deck calc(var(--drift) * var(--pace)) linear infinite;
+  }
+
+  .sky-star {
+    animation: sky-twinkle 3s ease-in-out infinite alternate;
+    animation-delay: calc(var(--start) * -6s);
+  }
+
+  /* Leans rain and snow the way the clouds are heading. */
+  .sky-wind {
+    transform: skewX(var(--slant));
+  }
+
+  .sky-fall {
+    animation: sky-fall calc(var(--pace) * 1s) linear infinite;
+  }
+
+  .sky-sway {
+    animation: sky-sway 16s ease-in-out infinite alternate;
+  }
+
+  .sky-sway:nth-child(2) {
+    animation-direction: alternate-reverse;
+  }
+
+  /* Weather between Tito and the text: drifting fog, or a flash of lightning. */
+  .sky:is([data-weather="fog"], [data-weather="storm"])::after {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    content: "";
+    pointer-events: none;
+  }
+
+  .sky[data-weather="fog"]::after {
+    background: linear-gradient(
+      transparent 25%,
+      color-mix(in srgb, var(--cloud) 60%, transparent) 85%
+    );
+  }
+
+  .sky[data-weather="storm"]::after {
+    background: #eef4ff;
+    opacity: 0;
+    animation: sky-flash 9s linear infinite;
+  }
+
+  /* A softer flash keeps the light text readable. */
+  .sky[data-weather="storm"][data-phase="night"]::after {
+    background: color-mix(in srgb, #eef4ff 55%, transparent);
+  }
+
+  .sky-bolt {
+    position: absolute;
+    z-index: -2;
+    bottom: 130px;
+    left: 26px;
+    width: 47px;
+    fill: var(--bolt);
+    opacity: 0;
+    animation: sky-bolt 9s linear infinite;
+  }
+
+  @keyframes sky-drift {
+    from {
+      transform: translateX(-320px);
+    }
+
+    to {
+      transform: translateX(940px);
+    }
+  }
+
+  @keyframes sky-deck {
+    from {
+      transform: translateX(-480px);
+    }
+
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes sky-twinkle {
+    from {
+      opacity: 1;
+    }
+
+    to {
+      opacity: 0.35;
+    }
+  }
+
+  @keyframes sky-fall {
+    to {
+      transform: translateY(var(--fall));
+    }
+  }
+
+  /* Two flashes at most, then nine quiet seconds. */
+  @keyframes sky-flash {
+    0%,
+    90%,
+    93%,
+    100% {
+      opacity: 0;
+    }
+
+    91.5% {
+      opacity: 0.25;
+    }
+
+    94.5% {
+      opacity: 0.18;
+    }
+  }
+
+  @keyframes sky-sway {
+    from {
+      transform: translateX(-60px);
+    }
+
+    to {
+      transform: translateX(60px);
+    }
+  }
+
+  @keyframes sky-bolt {
+    0%,
+    90%,
+    100% {
+      opacity: 0;
+    }
+
+    92%,
+    95% {
+      opacity: 1;
+    }
+  }
+
+  /* The global rule only shortens animations, which would make these flicker. */
+  @media (prefers-reduced-motion: reduce) {
+    .sky-cloud,
+    .sky-deck,
+    .sky-star,
+    .sky-fall,
+    .sky-sway,
+    .sky-bolt,
+    .sky[data-weather]::after {
+      animation: none;
+    }
+
+    .sky-cloud {
+      transform: translateX(calc(-320px + 1260px * var(--start)));
+    }
+
+    .sky-bolt {
+      opacity: 1;
+    }
+  }
+
+  .sky-scenery {
+    position: absolute;
+    z-index: -2;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 290px;
+  }
+
+  /* On phones, a covered sky fills the card instead of starting below the text. */
+  @media (max-width: 767px) {
+    .sky:is(
+        [data-weather="overcast"],
+        [data-weather="fog"],
+        [data-weather="rain"],
+        [data-weather="snow"],
+        [data-weather="storm"]
+      )
+      .sky-scenery {
+      height: 100%;
+    }
+  }
+
+  /* Open-Meteo's licence asks for a link beside its data. */
+  .sky-credit {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    width: min-content;
+    font-size: 0.6875rem;
+    line-height: 1.3;
+  }
+
+  /* Enlarged text reaches Tito, so it gets a backing. Sizes in rem grow with it. */
+  @container (max-width: 16.5rem) {
+    .sky-credit {
+      padding: 2px 4px;
+      border-radius: 4px;
+      background: var(--sky-bottom);
+    }
+  }
+
+  .sky[data-weather] a:focus-visible {
+    outline-color: var(--sky-ink);
+  }
+
+  .sky-credit:hover {
+    text-decoration: underline;
+  }
+
+  .sky-button {
+    background: var(--sky-ink);
+    color: #ffffff;
+  }
+
+  .sky[data-phase="night"] .sky-button {
+    color: #0c1626;
+  }
+
+  .sky-button-quiet {
+    background: color-mix(in srgb, var(--sky-ink) 12%, transparent);
+    color: var(--sky-ink);
+  }
+
+  .sky-button-quiet:hover {
+    background: color-mix(in srgb, var(--sky-ink) 20%, transparent);
+  }
+
+  .sky-avatar {
+    position: relative;
+    z-index: -1;
+    display: block;
+    /* Shrinks on the narrowest phones to leave room for the weather credit. */
+    --avatar-width: min(330px, 130cqi - 66px);
+    width: var(--avatar-width);
+    max-width: none;
+    margin: -4px -44px calc(var(--avatar-width) * -0.158) auto;
+  }
+
+  @media (min-width: 768px) {
+    .palette {
+      margin-top: min(14vh, 120px);
+    }
+
+    .sky-scenery {
+      height: 100%;
+    }
+
+    .sky-credit {
+      bottom: 24px;
+      left: 40px;
+      width: auto;
+      font-size: var(--text-caption);
+    }
+
+    .sky-bolt {
+      top: 96px;
+      right: 390px;
+      bottom: auto;
+      left: auto;
+      width: 60px;
+    }
+
+    .sky-avatar {
+      position: absolute;
+      right: -56px;
+      bottom: -56px;
+      width: 500px;
+      margin: 0;
+    }
+
+    @container (min-width: 862px) {
+      .sky-copy {
+        /* Equal outer rows centre the introduction below the time. */
+        min-height: 460px;
+        grid-template-rows: 1fr auto auto auto 1fr;
+      }
+    }
+
+    /* Leaves room for the text beside Tito. */
+    @container (max-width: 861px) {
+      .sky-bolt {
+        top: 313px;
+        right: 415px;
+      }
+
+      .sky-avatar {
+        right: -44px;
+        bottom: -44px;
+        width: 380px;
+      }
+    }
+
+    /* Enlarged text needs the space the bolt would fill. */
+    @container (max-width: 42rem) or ((min-width: 862px) and (max-width: 50rem)) {
+      .sky-bolt {
+        display: none;
+      }
+    }
+  }
 }
 
 .experience-logo-light {
@@ -117,123 +988,21 @@
 }
 
 :root[data-theme="light"] .experience-logo-container--kzg {
-  background-color: #fff;
+  background-color: var(--surface);
 }
 
 :root[data-theme="light"] .experience-logo-light {
   display: block;
 }
 
-@layer base {
-  body {
-    font-size: 16px;
-  }
-
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
-    font-family: var(--font-display);
-  }
-
-  html {
-    scroll-behavior: smooth;
-  }
-
-  a {
-    color: inherit;
-    text-decoration: none;
-  }
-
-  a.underline {
-    text-decoration-color: var(--subtle);
-    text-decoration-thickness: 1px;
-    text-underline-offset: 2px;
-    transition: text-decoration-color 150ms ease;
-  }
-
-  a.underline:hover {
-    text-decoration-color: currentColor;
-  }
-
-  a:focus-visible {
-    border-radius: 2px;
-    outline: 2px solid var(--focus);
-    outline-offset: 4px;
-  }
-}
-
-:where(button, input, textarea, select, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
-}
-
-.project-hover-preview {
-  display: none;
-  position: absolute;
-  left: calc(100% + 16px);
-  top: -10px;
-  width: 320px;
-  z-index: 1;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: 0 8px 28px rgb(0 0 0 / 24%);
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.project-hover-preview-image {
-  display: block;
-  width: 100%;
-  aspect-ratio: 59 / 38;
-  background: var(--surface-raised);
-  object-fit: contain;
-  padding: 20px;
-}
-
-.project-hover-preview-caption {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 10px;
-}
-
-.social-dock {
-  box-shadow: 0 8px 30px rgb(0 0 0 / 20%);
-}
-
 .social-hover-card {
-  position: absolute;
-  left: var(--panel-left, 50%);
-  bottom: calc(100% + 14px);
-  display: grid;
   width: min(360px, calc(100vw - 24px));
-  gap: 12px;
   padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: 0 16px 48px rgb(0 0 0 / 24%);
-  color: var(--text);
-  transform: translate(-50%, 0);
-  animation: social-hover-card-enter 160ms ease-out both;
 }
 
-.social-hover-card[aria-hidden="true"] {
-  visibility: hidden;
-}
-
-.social-hover-card::after {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  left: 0;
-  height: 16px;
-  content: "";
+.social-hover-card:not([hidden]) {
+  display: grid;
+  gap: 12px;
 }
 
 .social-hover-card-profile {
@@ -392,7 +1161,7 @@
 .social-hover-card-x-profile > img {
   width: 52px;
   height: 52px;
-  border: 3px solid var(--surface);
+  border: 3px solid var(--raised);
 }
 
 .social-hover-card-x-profile > span:nth-child(2) {
@@ -400,16 +1169,6 @@
   min-width: 0;
   gap: 2px;
   padding-top: 26px;
-}
-
-.social-hover-card-follow {
-  margin-left: auto;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--text);
-  color: var(--page);
-  font-size: 11px;
-  font-weight: 600;
 }
 
 .social-hover-card-bio {
@@ -435,29 +1194,17 @@
   gap: 5px;
 }
 
-.social-hover-card-link {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.tokscale-heatmap {
+.tokscale-heatmap,
+.tokscale-month-labels {
   display: grid;
+  min-width: 700px;
   grid-template-columns: repeat(53, minmax(0, 1fr));
   gap: 3px;
-  min-width: 610px;
 }
 
 .tokscale-month-labels {
-  display: grid;
-  min-width: 610px;
-  grid-template-columns: repeat(53, minmax(0, 1fr));
-  gap: 3px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .tokscale-month-labels > span {
@@ -474,85 +1221,23 @@
   aspect-ratio: 1;
   min-width: 0;
   border-radius: 2px;
-  background: #202923;
+  background: var(--usage-0);
 }
 
 .tokscale-heatmap-day[data-level="1"] {
-  background: #0e4429;
+  background: var(--usage-1);
 }
 
 .tokscale-heatmap-day[data-level="2"] {
-  background: #006d32;
+  background: var(--usage-2);
 }
 
 .tokscale-heatmap-day[data-level="3"] {
-  background: #26a641;
+  background: var(--usage-3);
 }
 
 .tokscale-heatmap-day[data-level="4"] {
-  background: #39d353;
-}
-
-:root[data-theme="light"] .tokscale-heatmap-day[data-level="0"] {
-  background: #ebedf0;
-}
-
-:root[data-theme="light"] .tokscale-heatmap-day[data-level="1"] {
-  background: #9be9a8;
-}
-
-:root[data-theme="light"] .tokscale-heatmap-day[data-level="2"] {
-  background: #40c463;
-}
-
-:root[data-theme="light"] .tokscale-heatmap-day[data-level="3"] {
-  background: #30a14e;
-}
-
-:root[data-theme="light"] .tokscale-heatmap-day[data-level="4"] {
-  background: #216e39;
-}
-
-.ai-usage-bar {
-  height: 5px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--surface-raised);
-}
-
-.ai-usage-bar > span {
-  display: block;
-  height: 100%;
-  width: var(--usage-width);
-  border-radius: inherit;
-  background: var(--accent);
-}
-
-@keyframes social-hover-card-enter {
-  from {
-    opacity: 0;
-    transform: translate(-50%, 6px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
-}
-
-:root[data-theme="light"] .social-dock {
-  box-shadow: 0 8px 30px rgb(20 30 36 / 12%);
-}
-
-:root[data-theme="light"] .project-hover-preview {
-  box-shadow: 0 8px 28px rgb(20 30 36 / 14%);
-}
-
-@media (min-width: 1360px) and (hover: hover) {
-  .project-preview-row > a:hover .project-hover-preview,
-  .project-preview-row > a:focus-visible .project-hover-preview {
-    display: block;
-  }
+  background: var(--usage-4);
 }
 
 @media (prefers-reduced-motion: reduce) {

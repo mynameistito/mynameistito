@@ -1,11 +1,6 @@
-import {
-  Link,
-  createFileRoute,
-  notFound,
-  redirect,
-} from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
+import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 
+import { ProjectRow } from "@/features/projects/components/project-row";
 import { isProjectVisible, projectSlug } from "@/features/projects/project";
 import { socialMeta } from "@/features/social/meta";
 import { getProjects } from "@/server/functions/projects";
@@ -20,31 +15,20 @@ const ProjectPage = () => {
   }
 
   return (
-    <main className="page-shell pt-page-top-header pb-page-bottom">
-      <article>
-        <header className="mt-section">
-          <h1 className="m-0 text-page-title leading-tight font-semibold tracking-title text-text">
+    <main className="pt-4 lg:pt-0">
+      <article className="grid gap-12">
+        <header className="grid gap-4">
+          <h1 className="m-0 text-hero font-semibold wrap-anywhere">
             {project.name}
           </h1>
-          <p className="mt-2 mb-0 max-w-prose text-base leading-copy text-muted">
-            {project.description}
-          </p>
-          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted">
-            <span className="inline-flex min-h-6 items-center rounded-control border border-line bg-surface px-2">
-              GitHub project
-            </span>
-            {project.languages.length > 0 && (
-              <span className="inline-flex min-h-6 items-center">
-                {project.languages.join(" / ")}
-              </span>
-            )}
-            <nav
-              aria-label="Project links"
-              className="flex min-h-6 flex-wrap items-center gap-x-3 gap-y-2"
-            >
+          <div className="flex flex-wrap items-start justify-between gap-x-16 gap-y-6">
+            <p className="m-0 max-w-prose flex-1 basis-72 text-name text-muted">
+              {project.description}
+            </p>
+            <nav aria-label="Project links" className="flex flex-wrap gap-3">
               {project.demo !== undefined && project.demo.length > 0 && (
                 <a
-                  className="inline-flex min-h-6 items-center text-text underline underline-offset-2 transition-colors hover:text-accent"
+                  className="button button-primary"
                   href={project.demo}
                   rel="noreferrer"
                   target="_blank"
@@ -53,7 +37,7 @@ const ProjectPage = () => {
                 </a>
               )}
               <a
-                className="inline-flex min-h-6 items-center text-text underline underline-offset-2 transition-colors hover:text-accent"
+                className="button button-secondary"
                 href={project.source}
                 rel="noreferrer"
                 target="_blank"
@@ -68,56 +52,45 @@ const ProjectPage = () => {
           project.detailImage.length > 0 && (
             <img
               alt={`${project.name} project preview`}
-              className="mt-6 aspect-[59/38] w-full rounded-lg border border-line-strong bg-surface-raised object-cover"
-              height="416"
+              className="aspect-[2/1] h-auto w-full rounded-3xl bg-surface object-cover"
+              height="656"
               src={project.detailImage}
-              width="646"
+              width="1312"
             />
           )}
 
-        <section
-          aria-labelledby="about-project-title"
-          className="mt-section max-w-prose"
-        >
+        <section aria-labelledby="about-project-title" className="grid gap-2">
           <h2
-            className="m-0 text-base font-semibold text-text"
+            className="m-0 text-section font-semibold"
             id="about-project-title"
           >
             About this project
           </h2>
-          <p className="mt-3 mb-0 text-base leading-copy text-muted">
+          <p className="m-0 max-w-prose">
             This project is pinned on my GitHub profile. Its description,
             languages, preview, and links are kept in sync from GitHub.
           </p>
+          <p className="m-0 text-small text-muted">
+            {["GitHub project", ...project.languages].join(", ")}
+          </p>
         </section>
 
-        <section aria-labelledby="more-projects-title" className="mt-section">
+        <section aria-labelledby="more-projects-title" className="grid gap-2">
           <h2
-            className="m-0 text-base font-semibold text-text"
+            className="m-0 text-section font-semibold"
             id="more-projects-title"
           >
             More projects
           </h2>
-          <ul className="mt-2 list-none border-t border-line p-0">
+          <ul className="m-0 grid list-none gap-1 p-0">
             {projects
               .filter(
                 (item) => item.name !== project.name && isProjectVisible(item)
               )
               .slice(0, 3)
               .map((item) => (
-                <li className="border-b border-line" key={item.name}>
-                  <Link
-                    className="flex min-h-14 items-center justify-between gap-4 text-sm text-text transition-colors hover:text-accent"
-                    params={{ slug: projectSlug(item.name) }}
-                    to="/projects/$slug"
-                  >
-                    <span>{item.name}</span>
-                    <ArrowRight
-                      aria-hidden="true"
-                      className="text-muted"
-                      size={14}
-                    />
-                  </Link>
+                <li key={item.name}>
+                  <ProjectRow project={item} />
                 </li>
               ))}
           </ul>
