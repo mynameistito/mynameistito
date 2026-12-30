@@ -1,6 +1,6 @@
 import { Option, Schema } from "effect";
 
-import { skyPhases } from "@/features/home/nz-sky";
+import { nzSkyAt, skyPhases } from "@/features/home/nz-sky";
 import type { NzSky } from "@/features/home/nz-sky";
 import type { SkyWeather } from "@/features/home/weather-conditions";
 import { weatherConditions } from "@/features/home/weather-conditions";
@@ -20,11 +20,12 @@ export interface SkyPreview {
   readonly wind: (typeof previewWinds)[number];
 }
 
-const clocks: Record<NzSky["phase"], string> = {
-  dawn: "6:00 am",
-  day: "2:00 pm",
-  dusk: "8:45 pm",
-  night: "11:00 pm",
+// Sample both sides of the horizon on a summer day in Hamilton.
+const previewMoments: Record<NzSky["phase"], number> = {
+  dawn: Date.parse("2026-12-30T06:15:00+13:00"),
+  day: Date.parse("2026-12-30T14:00:00+13:00"),
+  dusk: Date.parse("2026-12-30T21:00:00+13:00"),
+  night: Date.parse("2026-12-30T23:00:00+13:00"),
 };
 
 const windSpeeds: Record<SkyPreview["wind"], number> = {
@@ -80,7 +81,7 @@ export const skyForPreview = ({
   weather,
   wind,
 }: SkyPreview): PreviewScene => ({
-  sky: { phase: time, time: clocks[time] },
+  sky: nzSkyAt(previewMoments[time]),
   weather:
     weather === "none"
       ? null

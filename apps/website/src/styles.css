@@ -3,6 +3,12 @@
 @import "tailwindcss";
 @import "@fontsource-variable/onest";
 
+@property --disc-height {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
 @theme inline {
   --color-page: var(--page);
   --color-surface: var(--surface);
@@ -557,46 +563,66 @@
       color-mix(in oklab, var(--sky-bottom), var(--gloom) var(--gloom-amount))
     );
     color: var(--sky-ink);
+    --night: calc(100% * var(--darkness));
+    --day: calc(100% * var(--sun-height));
+    --warm-top: #a9c6de;
+    --warm-bottom: #f6dcae;
+    --light-top: color-mix(in oklab, var(--warm-top), #8ec8ef var(--day));
+    --light-bottom: color-mix(in oklab, var(--warm-bottom), #d9eefa var(--day));
+    --sky-top: color-mix(in oklab, var(--light-top), #0c1626 var(--night));
+    --sky-bottom: color-mix(
+      in oklab,
+      var(--light-bottom),
+      #2b4a6b var(--night)
+    );
     --sky-ink: #0f1f2c;
-    --cloud: #ffffff;
-    --cloud-shade: #dcebf5;
+    --warm-cloud: #fff3dd;
+    --warm-shade: #ecd3b0;
+    --light-cloud: color-mix(in oklab, var(--warm-cloud), white var(--day));
+    --light-shade: color-mix(in oklab, var(--warm-shade), #dcebf5 var(--day));
+    --cloud: color-mix(in oklab, var(--light-cloud), #3a5876 var(--night));
+    --cloud-shade: color-mix(
+      in oklab,
+      var(--light-shade),
+      #2d4761 var(--night)
+    );
     --bolt: #ffe27a;
-    --gloom: #a3b0ba;
+    --gloom: color-mix(in oklab, #a3b0ba, #1c2733 var(--night));
     --gloom-amount: 0%;
-    --rain: #dce8f1;
-    --snow: #ffffff;
-    --sun: #ffd86b;
-  }
-
-  .sky[data-phase="dawn"] {
-    --sky-top: #a9c6de;
-    --sky-bottom: #f6dcae;
-    --cloud: #fff3dd;
-    --cloud-shade: #ecd3b0;
-  }
-
-  .sky[data-phase="day"] {
-    --sky-top: #8ec8ef;
-    --sky-bottom: #d9eefa;
+    --rain: color-mix(in oklab, #dce8f1, #4d6b89 var(--night));
+    --snow: color-mix(in oklab, white, #a3b8cc var(--night));
   }
 
   .sky[data-phase="dusk"] {
-    --sky-top: #9fb4d4;
-    --sky-bottom: #f3b877;
-    --cloud: #fbdcb4;
-    --cloud-shade: #dfa878;
+    --warm-top: #9fb4d4;
+    --warm-bottom: #f3b877;
+    --warm-cloud: #fbdcb4;
+    --warm-shade: #dfa878;
   }
 
-  .sky[data-phase="night"] {
-    --sky-top: #0c1626;
-    --sky-bottom: #2b4a6b;
+  .sky[data-dark="true"] {
     --sky-ink: #f1f5f9;
-    --cloud: #3a5876;
-    --cloud-shade: #2d4761;
-    --gloom: #1c2733;
-    --rain: #4d6b89;
-    --snow: #a3b8cc;
-    --sun: #f3ecd2;
+  }
+
+  /* Keep the copy legible over mid-tone skies and passing clouds at twilight. */
+  .sky:where([data-phase="dawn"], [data-phase="dusk"])::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(
+      to right,
+      var(--backing) min(80%, 360px),
+      transparent min(120%, 560px)
+    );
+    content: "";
+    pointer-events: none;
+    --backing: #edf5ff;
+    opacity: calc(var(--darkness) * 0.8);
+  }
+
+  .sky[data-dark="true"]::before {
+    --backing: #0c1626;
+    opacity: calc((1 - var(--darkness)) * 0.9);
   }
 
   .sky[data-weather="overcast"],
@@ -614,31 +640,27 @@
   }
 
   .sky:is(
-      [data-weather="overcast"],
-      [data-weather="rain"],
-      [data-weather="storm"]
-    ):not([data-phase="night"]) {
-    --cloud: #d3dbe1;
-    --cloud-shade: #b9c4cc;
+    [data-weather="overcast"],
+    [data-weather="rain"],
+    [data-weather="storm"]
+  ) {
+    --light-cloud: #d3dbe1;
+    --light-shade: #b9c4cc;
   }
 
   .sky[data-weather] {
     container-type: inline-size;
-    --daylight: brightness(1);
+    --daylight: brightness(
+        calc(0.94 + 0.06 * var(--sun-height) - 0.28 * var(--darkness))
+      )
+      sepia(calc(0.14 * (1 - var(--sun-height) - var(--darkness))))
+      saturate(calc(1 - 0.15 * var(--darkness)));
     --weather-light: brightness(1);
   }
 
   /* Tito stands in the same light as the sky. */
   .sky[data-weather] .sky-avatar {
     filter: var(--daylight) var(--weather-light);
-  }
-
-  .sky[data-weather]:is([data-phase="dawn"], [data-phase="dusk"]) {
-    --daylight: brightness(0.94) sepia(0.14);
-  }
-
-  .sky[data-weather][data-phase="night"] {
-    --daylight: brightness(0.66) saturate(0.85);
   }
 
   .sky:is([data-weather="overcast"], [data-weather="fog"]) {
@@ -653,11 +675,53 @@
     --weather-light: brightness(0.82) saturate(0.82);
   }
 
-  /* Without a gap between the text and Tito, bright shapes move below the text. */
+  .sky-sun,
+  .sky-moon {
+    position: absolute;
+    z-index: -2;
+    right: min(75%, 256px);
+    --disc: 36px;
+    width: var(--disc);
+    height: var(--disc);
+    overflow: visible;
+    --travel: 248px;
+  }
+
+  .sky-sun {
+    --sun: #ffd86b;
+    --disc-height: var(--sun-height);
+    bottom: calc(
+      (var(--travel) + var(--disc)) * var(--disc-height) - var(--disc)
+    );
+    opacity: min(1, var(--disc-height) * 6);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sky-sun {
+      transition: --disc-height 15s linear;
+    }
+  }
+
+  .sky-moon {
+    --sun: #f3ecd2;
+    bottom: var(--travel);
+    opacity: var(--darkness);
+  }
+
   @media (min-width: 768px) {
+    .sky-sun,
+    .sky-moon {
+      right: 416px;
+      --disc: 56px;
+      --travel: calc(100% - 96px);
+    }
+
+    /* Without a gap between the text and Tito, start below the text. */
     @container (max-width: 861px) {
-      .sky-glow {
-        transform: translate(-160px, 285px);
+      .sky-sun,
+      .sky-moon {
+        right: 56%;
+        --travel: 86px;
       }
     }
   }
@@ -672,6 +736,7 @@
   }
 
   .sky-star {
+    fill: #f1f5f9;
     animation: sky-twinkle 3s ease-in-out infinite alternate;
     animation-delay: calc(var(--start) * -6s);
   }
@@ -716,7 +781,7 @@
   }
 
   /* A softer flash keeps the light text readable. */
-  .sky[data-weather="storm"][data-phase="night"]::after {
+  .sky[data-weather="storm"][data-dark="true"]::after {
     background: color-mix(in srgb, #eef4ff 55%, transparent);
   }
 
@@ -884,7 +949,7 @@
     color: #ffffff;
   }
 
-  .sky[data-phase="night"] .sky-button {
+  .sky[data-dark="true"] .sky-button {
     color: #0c1626;
   }
 

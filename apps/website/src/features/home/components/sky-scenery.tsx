@@ -1,3 +1,4 @@
+import type { NzSky } from "@/features/home/nz-sky";
 import type { SkyWeather } from "@/features/home/weather-conditions";
 
 type Condition = SkyWeather["condition"];
@@ -242,31 +243,33 @@ const Fog = () => (
   </>
 );
 
-const SunOrMoon = ({ isNight }: { readonly isNight: boolean }) => (
-  <>
+const SunOrMoon = ({ moon }: { readonly moon: boolean }) => (
+  <svg
+    aria-hidden="true"
+    className={moon ? "sky-moon" : "sky-sun"}
+    viewBox="448 40 56 56"
+  >
     <radialGradient id="sky-halo">
       <stop offset="0" stopColor="var(--sun)" stopOpacity="0.6" />
       <stop offset="0.4" stopColor="var(--sun)" stopOpacity="0.2" />
       <stop offset="1" stopColor="var(--sun)" stopOpacity="0" />
     </radialGradient>
-    <g className="sky-glow">
-      <circle
-        cx="476"
-        cy="64"
-        fill="url(#sky-halo)"
-        opacity={isNight ? 0.5 : 1}
-        r="130"
-      />
-      <path
-        d={
-          isNight
-            ? "M464 40h32v8h-16v8h-8v24h8v8h16v8h-32v-8h-8v-8h-8V56h8v-8h8z"
-            : "M456 40h40v8h8v40h-8v8h-40v-8h-8V48h8z"
-        }
-        fill="var(--sun)"
-      />
-    </g>
-  </>
+    <circle
+      cx="476"
+      cy="64"
+      fill="url(#sky-halo)"
+      opacity={moon ? 0.5 : 1}
+      r="130"
+    />
+    <path
+      d={
+        moon
+          ? "M464 40h32v8h-16v8h-8v24h8v8h16v8h-32v-8h-8v-8h-8V56h8v-8h8z"
+          : "M456 40h40v8h8v40h-8v8h-40v-8h-8V48h8z"
+      }
+      fill="var(--sun)"
+    />
+  </svg>
 );
 
 /** A flash of lightning, placed apart from the scenery so narrow cards don't crop it.
@@ -280,47 +283,51 @@ export const Lightning = () => (
 
 /** Draws the sky behind Tito for the time of day and weather.
  * @param condition - The weather to draw.
- * @param isNight - Whether to draw the moon and stars.
+ * @param sky - Hamilton's current light and sun position.
  * @returns The decorative scenery.
  */
 export const SkyScenery = ({
   condition,
-  isNight,
+  sky,
 }: {
   readonly condition: Condition;
-  readonly isNight: boolean;
+  readonly sky: NzSky;
 }) => {
   const isOpenSky = condition === "clear" || condition === "partly-cloudy";
 
   return (
-    <svg
-      aria-hidden="true"
-      className="sky-scenery"
-      preserveAspectRatio="xMaxYMin slice"
-      viewBox="0 0 920 460"
-    >
-      {isOpenSky &&
-        isNight &&
-        stars.map(({ size, start, x, y }) => (
-          <rect
-            className="sky-star"
-            fill="var(--sky-ink)"
-            height={size}
-            key={start}
-            style={{ "--start": start }}
-            width={size}
-            x={x}
-            y={y}
-          />
+    <>
+      {isOpenSky && sky.sunHeight > 0 && <SunOrMoon moon={false} />}
+      {isOpenSky && sky.darkness > 0 && <SunOrMoon moon />}
+      <svg
+        aria-hidden="true"
+        className="sky-scenery"
+        preserveAspectRatio="xMaxYMin slice"
+        viewBox="0 0 920 460"
+      >
+        {isOpenSky && sky.darkness > 0 && (
+          <g opacity={sky.darkness}>
+            {stars.map(({ size, start, x, y }) => (
+              <rect
+                className="sky-star"
+                height={size}
+                key={start}
+                style={{ "--start": start }}
+                width={size}
+                x={x}
+                y={y}
+              />
+            ))}
+          </g>
+        )}
+        {clouds.slice(0, cloudCounts[condition]).map((cloud) => (
+          <Cloud {...cloud} key={cloud.start} />
         ))}
-      {isOpenSky && <SunOrMoon isNight={isNight} />}
-      {clouds.slice(0, cloudCounts[condition]).map((cloud) => (
-        <Cloud {...cloud} key={cloud.start} />
-      ))}
-      {!isOpenSky && condition !== "fog" && <CloudCover />}
-      {condition === "fog" && <Fog />}
-      {(condition === "rain" || condition === "storm") && <Rain />}
-      {condition === "snow" && <Snow />}
-    </svg>
+        {!isOpenSky && condition !== "fog" && <CloudCover />}
+        {condition === "fog" && <Fog />}
+        {(condition === "rain" || condition === "storm") && <Rain />}
+        {condition === "snow" && <Snow />}
+      </svg>
+    </>
   );
 };
