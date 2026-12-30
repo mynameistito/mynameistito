@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useSyncExternalStore } from "react";
 
-import { SkyScenery } from "@/features/home/components/sky-scenery";
+import { Lightning, SkyScenery } from "@/features/home/components/sky-scenery";
 import { nzSkyAt } from "@/features/home/nz-sky";
 import type { NzSky } from "@/features/home/nz-sky";
 import type { Weather } from "@/features/home/weather";
@@ -73,8 +73,9 @@ export const SkyScene = ({
       }}
     >
       <SkyScenery condition={condition} isNight={sky.phase === "night"} />
+      {condition === "storm" && <Lightning />}
       <div className="sky-copy grid justify-items-start gap-4 p-6 md:max-w-107 md:p-10">
-        <p className="sky-now m-0 text-small">
+        <p className="m-0 text-small">
           <time>{sky.time}</time> in New Zealand
           {weather !== null && (
             <>

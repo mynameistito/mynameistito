@@ -200,18 +200,43 @@ const Snow = () => (
   </g>
 );
 
+/** Patches of fog, far to near: centre, then half the width and height. */
+const fogLayers = [
+  [
+    [120, 120, 300, 70],
+    [640, 90, 340, 60],
+  ],
+  [
+    [380, 230, 320, 80],
+    [860, 250, 280, 90],
+  ],
+  [
+    [80, 390, 340, 110],
+    [620, 400, 380, 120],
+  ],
+] as const;
+
 const Fog = () => (
   <>
-    <linearGradient id="sky-fog" x2="0" y2="1">
-      <stop offset="0" stopColor="var(--cloud)" stopOpacity="0" />
-      <stop offset="0.5" stopColor="var(--cloud)" stopOpacity="0.75" />
+    <radialGradient id="sky-fog">
+      <stop offset="0" stopColor="var(--cloud)" stopOpacity="0.85" />
       <stop offset="1" stopColor="var(--cloud)" stopOpacity="0" />
-    </linearGradient>
-    <g fill="url(#sky-fog)">
-      <path className="sky-sway" d="M-80 40h1080v150H-80z" />
-      <path className="sky-sway" d="M-80 160h1080v170H-80z" />
-      <path className="sky-sway" d="M-80 290h1080v190H-80z" />
-    </g>
+    </radialGradient>
+    <rect fill="var(--cloud)" height="460" opacity="0.25" width="920" />
+    {fogLayers.map((patches) => (
+      <g className="sky-sway" key={patches[0][1]}>
+        {patches.map(([x, y, width, height]) => (
+          <ellipse
+            cx={x}
+            cy={y}
+            fill="url(#sky-fog)"
+            key={x}
+            rx={width}
+            ry={height}
+          />
+        ))}
+      </g>
+    ))}
   </>
 );
 
@@ -240,6 +265,15 @@ const SunOrMoon = ({ isNight }: { readonly isNight: boolean }) => (
       />
     </g>
   </>
+);
+
+/** A flash of lightning, placed apart from the scenery so narrow cards don't crop it.
+ * @returns The decorative bolt.
+ */
+export const Lightning = () => (
+  <svg aria-hidden="true" className="sky-bolt" viewBox="470 96 60 144">
+    <path d="M500 96h26l-14 34h18l-22 36h14l-48 74 14-50h-16l12-34h-14z" />
+  </svg>
 );
 
 /** Draws the sky behind Tito for the time of day and weather.
@@ -283,13 +317,6 @@ export const SkyScenery = ({
       ))}
       {!isOpenSky && condition !== "fog" && <CloudCover />}
       {condition === "fog" && <Fog />}
-      {condition === "storm" && (
-        <path
-          className="sky-bolt sky-glow"
-          d="M500 96h26l-14 34h18l-22 36h14l-48 74 14-50h-16l12-34h-14z"
-          fill="var(--bolt)"
-        />
-      )}
       {(condition === "rain" || condition === "storm") && <Rain />}
       {condition === "snow" && <Snow />}
     </svg>

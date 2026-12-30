@@ -659,10 +659,6 @@
       .sky-glow {
         transform: translate(-160px, 285px);
       }
-
-      .sky-bolt {
-        transform: translate(-25px, 217px);
-      }
     }
   }
 
@@ -719,7 +715,18 @@
     animation: sky-flash 9s linear infinite;
   }
 
+  /* A softer flash keeps the light text readable. */
+  .sky[data-weather="storm"][data-phase="night"]::after {
+    background: color-mix(in srgb, #eef4ff 55%, transparent);
+  }
+
   .sky-bolt {
+    position: absolute;
+    z-index: -2;
+    bottom: 130px;
+    left: 26px;
+    width: 47px;
+    fill: var(--bolt);
     opacity: 0;
     animation: sky-bolt 9s linear infinite;
   }
@@ -843,10 +850,6 @@
       .sky-scenery {
       height: 100%;
     }
-
-    .sky-bolt {
-      transform: translate(165px, 155px);
-    }
   }
 
   /* Open-Meteo's licence asks for a link beside its data. */
@@ -885,9 +888,11 @@
     position: relative;
     z-index: -1;
     display: block;
-    width: 330px;
+    /* Shrinks on the narrowest phones to leave room for the weather credit. */
+    --avatar-width: min(330px, 130cqi - 66px);
+    width: var(--avatar-width);
     max-width: none;
-    margin: -4px -44px -52px auto;
+    margin: -4px -44px calc(var(--avatar-width) * -0.158) auto;
   }
 
   @media (min-width: 768px) {
@@ -906,6 +911,14 @@
       font-size: var(--text-caption);
     }
 
+    .sky-bolt {
+      top: 96px;
+      right: 390px;
+      bottom: auto;
+      left: auto;
+      width: 60px;
+    }
+
     .sky-avatar {
       position: absolute;
       right: -56px;
@@ -916,20 +929,19 @@
 
     @container (min-width: 862px) {
       .sky-copy {
+        /* Equal outer rows centre the introduction below the time. */
         min-height: 460px;
-        align-content: center;
-      }
-
-      /* Sits in the corner, so the introduction stays centred. */
-      .sky-now {
-        position: absolute;
-        top: 40px;
-        left: 40px;
+        grid-template-rows: 1fr auto auto auto 1fr;
       }
     }
 
     /* Leaves room for the text beside Tito. */
     @container (max-width: 861px) {
+      .sky-bolt {
+        top: 313px;
+        right: 415px;
+      }
+
       .sky-avatar {
         right: -44px;
         bottom: -44px;
