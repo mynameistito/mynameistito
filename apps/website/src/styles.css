@@ -781,6 +781,15 @@
       width: 500px;
       margin: 0;
     }
+
+    /* Leaves room for the text beside Tito. */
+    @container (max-width: 861px) {
+      .sky-avatar {
+        right: -44px;
+        bottom: -44px;
+        width: 380px;
+      }
+    }
   }
 }
 
