@@ -8,6 +8,7 @@ import {
 import { NotFoundPage } from "@/components/not-found-page";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { PlaygroundProvider } from "@/features/secrets/components/playground";
 import { socialMeta } from "@/features/social/meta";
 import { VisitorTracker } from "@/features/visitors/components/tracker";
 
@@ -34,17 +35,22 @@ const RootDocument = ({ children }: { children: React.ReactNode }) => {
         <HeadContent />
       </head>
       <body className="flex min-h-dvh flex-col bg-page font-sans text-text antialiased">
-        <VisitorTracker>
-          {isLinkHub ? (
-            children
-          ) : (
-            <div className="site-frame">
-              <SiteHeader />
-              <div className="site-content">{children}</div>
-              <SiteFooter />
-            </div>
-          )}
-        </VisitorTracker>
+        <script type="text/plain">
+          {"<!-- have you tried sv_cheats 1? -->"}
+        </script>
+        <PlaygroundProvider>
+          <VisitorTracker>
+            {isLinkHub ? (
+              children
+            ) : (
+              <div className="site-frame">
+                <SiteHeader />
+                <div className="site-content">{children}</div>
+                <SiteFooter />
+              </div>
+            )}
+          </VisitorTracker>
+        </PlaygroundProvider>
         <Scripts />
       </body>
     </html>

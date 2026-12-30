@@ -1,4 +1,9 @@
+import { useState } from "react";
+import type { PointerEvent } from "react";
+import { createPortal } from "react-dom";
+
 import type { SkyWeather } from "@/features/home/weather-conditions";
+import { usePlayground } from "@/features/secrets/components/playground";
 
 type Condition = SkyWeather["condition"];
 
@@ -107,14 +112,116 @@ const Cloud = ({
   scale,
   start,
   y,
-}: (typeof clouds)[number]) => (
-  <g className="sky-cloud" style={{ "--pace": pace, "--start": start }}>
-    <g opacity={opacity} transform={`translate(0 ${y}) scale(${scale})`}>
-      <path d={cloudArt[art].body} fill="var(--cloud)" />
-      <path d={cloudArt[art].shade} fill="var(--cloud-shade)" />
+}: (typeof clouds)[number]) => {
+  const { state, dispatch } = usePlayground();
+
+  const [drag, setDrag] = useState<{
+    x: number;
+    y: number;
+    dx: number;
+    dy: number;
+  } | null>(null);
+
+  const width = [176, 144, 128][art];
+  const height = [56, 48, 40][art];
+
+  const move = (event: PointerEvent<HTMLButtonElement>) => {
+    if (!drag || !event.currentTarget.hasPointerCapture(event.pointerId)) {
+      return;
+    }
+
+    setDrag({
+      ...drag,
+      dx: event.clientX - drag.x,
+      dy: event.clientY - drag.y,
+    });
+  };
+
+  const drop = (event: PointerEvent<HTMLButtonElement>) => {
+    if (!drag || !event.currentTarget.hasPointerCapture(event.pointerId)) {
+      return;
+    }
+
+    const head = event.currentTarget
+      .closest(".sky")
+      ?.querySelector(".sky-head")
+      ?.getBoundingClientRect();
+
+    const { clientX: x, clientY: top } = event;
+    const tapped = Math.hypot(x - drag.x, top - drag.y) < 5;
+
+    const overHead = head !== undefined && x >= head.left && x <= head.right;
+
+    if (tapped || (overHead && top >= head.top && top <= head.bottom)) {
+      dispatch({ cloud: start });
+    }
+
+    setDrag(null);
+  };
+
+  return (
+    <g
+      className="sky-cloud"
+      data-dragging={drag !== null}
+      style={{
+        "--pace": pace,
+        "--start": start,
+      }}
+    >
+      <g opacity={opacity} transform={`translate(0 ${y}) scale(${scale})`}>
+        <foreignObject width={width} height={height}>
+          <button
+            className="cloud-grab"
+            aria-label="Give Tito a cloud"
+            type="button"
+            disabled={state.cloud !== null}
+            tabIndex={start === clouds[0].start ? 0 : -1}
+            onPointerDown={(event) => {
+              if (event.isPrimary && event.button === 0) {
+                event.currentTarget.setPointerCapture(event.pointerId);
+                setDrag({ x: event.clientX, y: event.clientY, dx: 0, dy: 0 });
+              }
+            }}
+            onPointerMove={move}
+            onPointerUp={drop}
+            onLostPointerCapture={() => {
+              setDrag(null);
+            }}
+            onClick={(event) => {
+              if (event.detail === 0) {
+                dispatch({ cloud: start });
+              }
+            }}
+          >
+            <svg
+              aria-hidden="true"
+              width={width}
+              height={height}
+              opacity={drag ? 0.25 : 1}
+            >
+              <path d={cloudArt[art].body} fill="var(--cloud)" />
+              <path d={cloudArt[art].shade} fill="var(--cloud-shade)" />
+            </svg>
+          </button>
+        </foreignObject>
+        {drag &&
+          createPortal(
+            <svg
+              className="carried-cloud"
+              aria-hidden="true"
+              width={width}
+              height={height}
+              style={{ "--x": drag.x + drag.dx, "--y": drag.y + drag.dy }}
+            >
+              <path d={cloudArt[art].body} fill="var(--glint)" />
+              <path d={cloudArt[art].shade} fill="var(--cloud-shadow)" />
+            </svg>,
+            document.body
+          )}
+      </g>
     </g>
-  </g>
-);
+  );
+};
 
 /** Draws a grey sky: a distant sheet of cloud with a nearer one sliding over it.
  * @returns The cloud cover.
@@ -242,33 +349,6 @@ const Fog = () => (
   </>
 );
 
-const SunOrMoon = ({ isNight }: { readonly isNight: boolean }) => (
-  <>
-    <radialGradient id="sky-halo">
-      <stop offset="0" stopColor="var(--sun)" stopOpacity="0.6" />
-      <stop offset="0.4" stopColor="var(--sun)" stopOpacity="0.2" />
-      <stop offset="1" stopColor="var(--sun)" stopOpacity="0" />
-    </radialGradient>
-    <g className="sky-glow">
-      <circle
-        cx="476"
-        cy="64"
-        fill="url(#sky-halo)"
-        opacity={isNight ? 0.5 : 1}
-        r="130"
-      />
-      <path
-        d={
-          isNight
-            ? "M464 40h32v8h-16v8h-8v24h8v8h16v8h-32v-8h-8v-8h-8V56h8v-8h8z"
-            : "M456 40h40v8h8v40h-8v8h-40v-8h-8V48h8z"
-        }
-        fill="var(--sun)"
-      />
-    </g>
-  </>
-);
-
 /** A flash of lightning, placed apart from the scenery so narrow cards don't crop it.
  * @returns The decorative bolt.
  */
@@ -291,11 +371,12 @@ export const SkyScenery = ({
   readonly isNight: boolean;
 }) => {
   const isOpenSky = condition === "clear" || condition === "partly-cloudy";
+  const { state } = usePlayground();
 
   return (
     <svg
-      aria-hidden="true"
       className="sky-scenery"
+      aria-label="Clouds"
       preserveAspectRatio="xMaxYMin slice"
       viewBox="0 0 920 460"
     >
@@ -313,10 +394,13 @@ export const SkyScenery = ({
             y={y}
           />
         ))}
-      {isOpenSky && <SunOrMoon isNight={isNight} />}
-      {clouds.slice(0, cloudCounts[condition]).map((cloud) => (
-        <Cloud {...cloud} key={cloud.start} />
-      ))}
+      {clouds
+        .slice(0, cloudCounts[condition])
+        .map((cloud) =>
+          cloud.start === state.cloud ? null : (
+            <Cloud {...cloud} key={cloud.start} />
+          )
+        )}
       {!isOpenSky && condition !== "fog" && <CloudCover />}
       {condition === "fog" && <Fog />}
       {(condition === "rain" || condition === "storm") && <Rain />}

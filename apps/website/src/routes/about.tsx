@@ -3,6 +3,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { AvatarTile } from "@/components/avatar-tile";
 import { ExperienceSection } from "@/components/experience-section";
 import { profile } from "@/domain/profile";
+import { Headphones } from "@/features/secrets/components/headphones";
 import { socialMeta } from "@/features/social/meta";
 
 const [introduction, ...details] = profile.introduction;
@@ -28,7 +29,10 @@ const AboutPage = () => (
           Hit me up
         </Link>
       </div>
-      <AvatarTile className="aspect-square w-full rounded-3xl max-md:order-first max-md:w-40" />
+      <div className="relative aspect-square w-full self-start max-md:order-first max-md:w-40">
+        <AvatarTile className="size-full rounded-3xl" />
+        <Headphones />
+      </div>
     </div>
     <ExperienceSection />
   </main>

@@ -2,6 +2,7 @@
 
 @import "tailwindcss";
 @import "@fontsource-variable/onest";
+@import "./features/secrets/secrets.css";
 
 @theme inline {
   --color-page: var(--page);
@@ -651,15 +652,6 @@
 
   .sky[data-weather="storm"] {
     --weather-light: brightness(0.82) saturate(0.82);
-  }
-
-  /* Without a gap between the text and Tito, bright shapes move below the text. */
-  @media (min-width: 768px) {
-    @container (max-width: 861px) {
-      .sky-glow {
-        transform: translate(-160px, 285px);
-      }
-    }
   }
 
   .sky-cloud {

@@ -9,6 +9,7 @@ import { Effect } from "effect";
 import { UsersRound } from "lucide-react";
 import { createContext, useContext, useEffect, useState } from "react";
 
+import { usePlayground } from "@/features/secrets/components/playground";
 import { loadVisitorCounts } from "@/features/visitors/client";
 import type { VisitorCounts } from "@/features/visitors/counting";
 import { startVisitorHeartbeat } from "@/features/visitors/heartbeat";
@@ -17,6 +18,32 @@ import { getTurnstileSitekey } from "@/server/functions/contact-turnstile-config
 const VisitorCountsContext = createContext<VisitorCounts | undefined>(
   undefined
 );
+
+/** Read the real counts without adding simulated players.
+ * @returns The last successful heartbeat, if available.
+ */
+export const useVisitorCounts = () => useContext(VisitorCountsContext);
+
+const BotControl = () => {
+  const counts = useVisitorCounts();
+  const { state, dispatch } = usePlayground();
+
+  if (counts?.live !== 1) {
+    return null;
+  }
+
+  return (
+    <button
+      className="link-accent mt-2 block text-small"
+      type="button"
+      onClick={() => {
+        dispatch("bot");
+      }}
+    >
+      {state.bot ? "[BOT] Tito · Disconnect" : "Add bot"}
+    </button>
+  );
+};
 
 /** Tracks live sessions site-wide and shares counts with the profile UI.
  * @param props - The application subtree that can display visitor activity.
@@ -28,6 +55,7 @@ export const VisitorTracker = ({ children }: { children: React.ReactNode }) => {
   });
 
   const [counts, setCounts] = useState<VisitorCounts>();
+  const { dispatch } = usePlayground();
 
   const [turnstileSitekey, setTurnstileSitekey] = useState<
     string | null | undefined
@@ -64,9 +92,12 @@ export const VisitorTracker = ({ children }: { children: React.ReactNode }) => {
         turnstileSitekey,
         async (key) =>
           await Effect.runPromise(loadVisitorCounts(pathname, key)),
-        setCounts
+        (next) => {
+          setCounts(next);
+          dispatch({ live: next.live });
+        }
       ),
-    [pathname, turnstileSitekey]
+    [dispatch, pathname, turnstileSitekey]
   );
 
   return (
@@ -87,10 +118,11 @@ export const VisitorSummary = ({
   const counts = useContext(VisitorCountsContext);
 
   return (
-    <p className={className}>
+    <div className={className}>
       {counts &&
         `${counts.live.toLocaleString()} here now, ${counts.daily.toLocaleString()} joined today, ${counts.total.toLocaleString()} visitors in total`}
-    </p>
+      <BotControl />
+    </div>
   );
 };
 
@@ -129,6 +161,7 @@ export const VisitorActivity = () => {
             </div>
           ))}
         </dl>
+        <BotControl />
       </PopoverContent>
     </Popover>
   );

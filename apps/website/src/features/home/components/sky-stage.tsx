@@ -1,11 +1,16 @@
 import { Link } from "@tanstack/react-router";
-import { useSyncExternalStore } from "react";
+import { constVoid } from "effect/Function";
+import { useEffect, useSyncExternalStore } from "react";
 
+import { Constellation } from "@/features/home/components/constellation";
+import { SkyAvatar } from "@/features/home/components/sky-avatar";
 import { Lightning, SkyScenery } from "@/features/home/components/sky-scenery";
 import { nzSkyAt } from "@/features/home/nz-sky";
 import type { NzSky } from "@/features/home/nz-sky";
 import type { Weather } from "@/features/home/weather";
 import type { SkyWeather } from "@/features/home/weather-conditions";
+import { usePlayground } from "@/features/secrets/components/playground";
+import { resolveSky } from "@/features/secrets/playground";
 
 const minuteMs = 60_000;
 const currentMinute = () => Math.floor(Date.now() / minuteMs);
@@ -37,7 +42,7 @@ const descriptions: Record<SkyWeather["condition"], string> = {
  * @returns The crossing time as a CSS duration.
  */
 const driftDuration = (windSpeed: number) =>
-  `${Math.round(Math.max(20, 1600 / (windSpeed + 12)))}s`;
+  Math.round(Math.max(20, 1600 / (windSpeed + 12)));
 
 /** Turns wind speed into how far rain and snow lean.
  * @param windSpeed - The wind speed in kilometres per hour.
@@ -45,6 +50,13 @@ const driftDuration = (windSpeed: number) =>
  */
 const windSlant = (windSpeed: number) =>
   `${Math.round(Math.min(windSpeed / 2, 30))}deg`;
+
+const clocks = {
+  night: "12:00 am",
+  day: "2:00 pm",
+  dawn: "6:00 am",
+  dusk: "8:45 pm",
+};
 
 /** Draws the home page opening for a given sky.
  * @param sky - The time of day to draw.
@@ -58,30 +70,96 @@ export const SkyScene = ({
   readonly sky: NzSky;
   readonly weather: SkyWeather | null;
 }) => {
-  const condition = weather?.condition ?? "partly-cloudy";
+  const { state, dispatch } = usePlayground();
+
+  const { condition, phase, aurora, nextPhase, nextWeather, simulated } =
+    resolveSky(state, sky, weather);
+
+  const speed = state.fast ? 5 : 1;
+  useEffect(() => {
+    if (!state.eclipse) {
+      return constVoid;
+    }
+
+    const timer = setTimeout(() => {
+      dispatch("eclipse");
+    }, 15_000);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [dispatch, state.eclipse]);
   const windSpeed = weather?.windSpeed ?? 15;
 
   return (
     <section
       aria-label="Introduction"
       className="sky rounded-3xl md:min-h-115"
-      data-phase={sky.phase}
+      data-phase={phase}
       data-weather={condition}
+      data-flipped={state.flipped}
+      data-escaped={state.escaped}
+      data-floating={state.floating}
+      data-fast={state.fast}
       style={{
-        "--drift": driftDuration(windSpeed),
+        "--drift": `${driftDuration(windSpeed) / speed}s`,
         "--slant": windSlant(windSpeed),
       }}
     >
-      <SkyScenery condition={condition} isNight={sky.phase === "night"} />
+      {aurora && <div aria-hidden="true" className="aurora" />}
+      <SkyScenery condition={condition} isNight={phase === "night"} />
+      {(condition === "clear" || condition === "partly-cloudy") && (
+        <Constellation
+          key={phase}
+          night={phase === "night"}
+          eclipse={state.eclipse}
+          onToggle={() => {
+            dispatch(
+              phase === "night" && !state.eclipse ? { phase: "day" } : "eclipse"
+            );
+          }}
+        />
+      )}
       {condition === "storm" && <Lightning />}
       <div className="sky-copy grid justify-items-start gap-4 p-6 md:max-w-107 md:p-10">
         <p className="m-0 text-small">
-          <time>{sky.time}</time> in New Zealand
-          {weather !== null && (
+          <button
+            type="button"
+            onClick={() => {
+              dispatch({ phase: nextPhase });
+            }}
+          >
+            <time>
+              {state.phase !== null || aurora ? clocks[phase] : sky.time}
+            </time>{" "}
+            in New Zealand
+          </button>
+          {(weather !== null || simulated) && (
             <>
               <br />
-              {`${Math.round(weather.temperature)}° and ${descriptions[weather.condition]}`}
+              <button
+                type="button"
+                onClick={() => {
+                  dispatch({ weather: nextWeather });
+                }}
+              >
+                {weather &&
+                  state.weather === null &&
+                  `${Math.round(weather.temperature)}° and `}
+                {aurora ? "Aurora Australis" : descriptions[condition]}
+              </button>
             </>
+          )}
+          {simulated && (
+            <button
+              className="ml-2 text-xs underline"
+              type="button"
+              onClick={() => {
+                dispatch("reset sky");
+              }}
+            >
+              Preview · Reset
+            </button>
           )}
         </p>
         <h1 className="m-0 text-hero font-semibold text-balance">
@@ -100,14 +178,7 @@ export const SkyScene = ({
           </Link>
         </div>
       </div>
-      <img
-        alt=""
-        className="sky-avatar"
-        fetchPriority="high"
-        height="1194"
-        src="/assets/avatar-cutout.webp"
-        width="1200"
-      />
+      <SkyAvatar condition={condition} phase={phase} />
       {weather !== null && (
         <a
           className="sky-credit"

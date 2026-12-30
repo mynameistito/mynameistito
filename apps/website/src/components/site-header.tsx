@@ -14,6 +14,7 @@ import { navigationItems } from "@/components/site-navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { profile } from "@/domain/profile";
 import { CommandPalette } from "@/features/palette/components/command-palette";
+import { usePlayground } from "@/features/secrets/components/playground";
 import {
   VisitorActivity,
   VisitorSummary,
@@ -69,33 +70,69 @@ const MobileMenu = () => {
 /** Renders the site navigation, search and preferences shared by every page.
  * @returns The top bar, which becomes a side rail on large screens.
  */
-export const SiteHeader = () => (
-  <header className="site-rail">
-    <Link
-      className="mr-auto flex items-center gap-2.5 text-name font-semibold lg:mr-0"
-      to="/"
-    >
-      <AvatarTile className="size-9 rounded-control" />
-      {profile.name}
-    </Link>
-    <CommandPalette />
-    <nav aria-label="Main" className="-mx-3 hidden lg:block">
-      <ul className="m-0 grid list-none gap-0.5 p-0">
-        {navigationItems.map((item) => (
-          <li key={item.to}>
-            <Link className="nav-link" to={item.to}>
-              {item.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-    <div className="flex items-center lg:mt-auto lg:-ml-2.5">
-      <ThemeToggle />
-      <div className="hidden lg:block">
-        <VisitorActivity />
+export const SiteHeader = () => {
+  const { state, dispatch } = usePlayground();
+
+  return (
+    <header className="site-rail">
+      <div className="relative mr-auto lg:mr-0">
+        <Link
+          className="mr-auto flex items-center gap-2.5 text-name font-semibold lg:mr-0"
+          to="/"
+        >
+          <AvatarTile className="size-9 rounded-control" />
+          {profile.name}
+          {state.bot && (
+            <span className="flex items-center gap-1 text-caption text-muted">
+              <img alt="" className="size-5" src="/assets/avatar-cutout.webp" />
+              [BOT]
+            </span>
+          )}
+        </Link>
+        {state.cloud !== null && (
+          <button
+            type="button"
+            aria-label="Return the rain cloud"
+            className="stolen-cloud"
+            onClick={() => {
+              dispatch({ cloud: null });
+            }}
+          >
+            <svg aria-hidden="true" viewBox="0 0 40 36">
+              <path
+                fill="var(--cloud-shadow)"
+                d="M2 10h6V6h6V2h12v4h5v4h6v8H2z"
+              />
+              <path fill="var(--glint)" d="M2 10h6V6h6V2h12v4h5v4h6v5H2z" />
+              <path
+                className="drips"
+                stroke="var(--drizzle)"
+                strokeWidth="2"
+                d="M8 20v5m7 3v5m4-14v6m6 1v6m6-12v5"
+              />
+            </svg>
+          </button>
+        )}
       </div>
-    </div>
-    <MobileMenu />
-  </header>
-);
+      <CommandPalette />
+      <nav aria-label="Main" className="-mx-3 hidden lg:block">
+        <ul className="m-0 grid list-none gap-0.5 p-0">
+          {navigationItems.map((item) => (
+            <li key={item.to}>
+              <Link className="nav-link" to={item.to}>
+                {item.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div className="flex items-center lg:mt-auto lg:-ml-2.5">
+        <ThemeToggle />
+        <div className="hidden lg:block">
+          <VisitorActivity />
+        </div>
+      </div>
+      <MobileMenu />
+    </header>
+  );
+};

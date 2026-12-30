@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Command,
   CommandEmpty,
@@ -25,6 +25,9 @@ import type { BlogPost } from "@/features/blog/posts";
 import type { NpmPackage } from "@/features/packages/package";
 import { isProjectVisible, projectSlug } from "@/features/projects/project";
 import type { Project } from "@/features/projects/project";
+import { usePlayground } from "@/features/secrets/components/playground";
+import { secretResult } from "@/features/secrets/components/secret-results";
+import { commands, isCommand } from "@/features/secrets/playground";
 import { getPackages } from "@/server/functions/packages";
 import { getProjects } from "@/server/functions/projects";
 
@@ -33,6 +36,8 @@ interface SearchIndex {
   readonly posts: readonly BlogPost[];
   readonly projects: readonly Project[];
 }
+
+const unlock = "sv_cheats 1";
 
 const pages = [
   { label: "Home", to: "/" },
@@ -101,6 +106,11 @@ const PaletteItemContent = ({
  * @returns The search trigger and its dialog.
  */
 export const CommandPalette = () => {
+  const { state, dispatch } = usePlayground();
+  const navigate = useNavigate();
+  const [query, setQuery] = useState("");
+  const search = query.trim().toLowerCase();
+  const extra = secretResult(search);
   const [isOpen, setIsOpen] = useState(false);
   const [index, setIndex] = useState<SearchIndex | null>(null);
 
@@ -123,6 +133,10 @@ export const CommandPalette = () => {
   const changeOpen = (open: boolean) => {
     setIsOpen(open);
 
+    if (!open) {
+      setQuery("");
+    }
+
     // The loaders return empty lists on failure, so try those again.
     const isIncomplete =
       index === null ||
@@ -132,6 +146,25 @@ export const CommandPalette = () => {
     if (open && isIncomplete) {
       void load();
     }
+  };
+
+  const run = (value: string) => {
+    if (value === unlock) {
+      dispatch(unlock);
+      setQuery("");
+
+      return;
+    }
+
+    if (isCommand(value) && state.unlocked) {
+      dispatch(value);
+
+      if (value !== "disconnect") {
+        void navigate({ to: "/" });
+      }
+    }
+
+    changeOpen(false);
   };
 
   return (
@@ -150,9 +183,9 @@ export const CommandPalette = () => {
         <DialogTitle className="sr-only">Search the site</DialogTitle>
         <Command
           filter="contains"
-          onAction={() => {
-            setIsOpen(false);
-          }}
+          onAction={run}
+          query={query}
+          onQueryChange={setQuery}
         >
           <div className="flex items-center gap-3 border-b border-line px-4.5">
             <Search
@@ -166,12 +199,38 @@ export const CommandPalette = () => {
               placeholder="Pages, projects, packages, posts"
             />
           </div>
-          <CommandEmpty className="text-muted data-empty:px-4.5 data-empty:py-6">
-            {index === null
-              ? "Still loading results."
-              : "Nothing matches that."}
-          </CommandEmpty>
+          {extra}
+          {!extra && (
+            <CommandEmpty className="text-muted data-empty:px-4.5 data-empty:py-6">
+              {index === null
+                ? "Still loading results."
+                : "Nothing matches that."}
+            </CommandEmpty>
+          )}
           <CommandList className="palette-list">
+            {search === unlock && (
+              <CommandItem
+                className="option font-mono"
+                label={unlock}
+                value={unlock}
+              >
+                sv_cheats 1 · Enable console
+              </CommandItem>
+            )}
+            {state.unlocked && (
+              <PaletteGroup label="Console">
+                {Object.entries(commands).map(([command, detail]) => (
+                  <CommandItem
+                    className="option flex-wrap font-mono text-small"
+                    key={command}
+                    label={command}
+                    value={command}
+                  >
+                    <PaletteItemContent label={command} detail={detail} />
+                  </CommandItem>
+                ))}
+              </PaletteGroup>
+            )}
             <PaletteGroup label="Pages">
               {pages.map((page) => (
                 <CommandItem

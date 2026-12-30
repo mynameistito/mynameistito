@@ -1,5 +1,6 @@
+import { constVoid } from "effect/Function";
 import { Moon, Sun } from "lucide-react";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { Hint } from "@/components/hint";
 
@@ -41,6 +42,22 @@ const saveTheme = (theme: Theme) => {
  * @returns The theme button.
  */
 export const ThemeToggle = () => {
+  const [taps, setTaps] = useState(0);
+  useEffect(() => {
+    if (taps === 0) {
+      return constVoid;
+    }
+
+    const timeout = setTimeout(() => {
+      setTaps(0);
+    }, 3000);
+
+    return () => {
+      clearTimeout(timeout);
+    };
+  }, [taps]);
+  const complaint = taps >= 6 ? "You’re wearing out the sun." : "Pick one.";
+
   const theme = useSyncExternalStore(
     subscribeToTheme,
     getTheme,
@@ -55,21 +72,27 @@ export const ThemeToggle = () => {
   }, [theme]);
 
   return (
-    <Hint label="Toggle color theme">
-      <button
-        aria-label="Toggle color theme"
-        className="icon-button"
-        onClick={() => {
-          saveTheme(theme === "dark" ? "light" : "dark");
-        }}
-        type="button"
-      >
-        {theme === "dark" ? (
-          <Moon aria-hidden="true" size={18} />
-        ) : (
-          <Sun aria-hidden="true" size={18} />
-        )}
-      </button>
-    </Hint>
+    <span className="relative flex">
+      <Hint label={taps >= 4 ? complaint : "Toggle color theme"}>
+        <button
+          aria-label="Toggle color theme"
+          className="icon-button"
+          onClick={() => {
+            setTaps((count) => count + 1);
+            saveTheme(theme === "dark" ? "light" : "dark");
+          }}
+          type="button"
+        >
+          {theme === "dark" ? (
+            <Moon aria-hidden="true" size={18} />
+          ) : (
+            <Sun aria-hidden="true" size={18} />
+          )}
+        </button>
+      </Hint>
+      {taps >= 4 && (
+        <output className="theme-complaint tooltip">{complaint}</output>
+      )}
+    </span>
   );
 };
