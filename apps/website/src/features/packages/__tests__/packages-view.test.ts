@@ -13,6 +13,12 @@ const npmPackage: NpmPackage = {
   npmUrl: "https://www.npmjs.com/package/useful-package",
 };
 
+/** Isolates the totals so a package row can't satisfy their assertions.
+ * @param markup - The rendered page.
+ * @returns The summary list's markup.
+ */
+const summaryOf = (markup: string) => /<dl.*?<\/dl>/su.exec(markup)?.[0] ?? "";
+
 describe("packages page presentation", () => {
   it.each(["2026-10-21T00:14:15Z", "2026-10-21T13:14:15+13:00"])(
     "renders %s as a machine-readable UTC time alongside packages",
@@ -27,7 +33,9 @@ describe("packages page presentation", () => {
       );
       expect(markup).toContain(`href="${npmPackage.npmUrl}"`);
       expect(markup).toContain(npmPackage.name);
-      expect(markup).toMatch(/>package<.*>1<.*>weekly downloads<.*>42</su);
+      expect(summaryOf(markup)).toMatch(
+        /<dt[^>]*>package<\/dt><dd[^>]*>1<\/dd>.*<dt[^>]*>weekly downloads<\/dt><dd[^>]*>42<\/dd>/su
+      );
     }
   );
 
@@ -42,7 +50,9 @@ describe("packages page presentation", () => {
       expect(markup).not.toContain("<time");
       expect(markup).toContain(`href="${npmPackage.npmUrl}"`);
       expect(markup).toContain(npmPackage.name);
-      expect(markup).toMatch(/>package<.*>1<.*>weekly downloads<.*>42</su);
+      expect(summaryOf(markup)).toMatch(
+        /<dt[^>]*>package<\/dt><dd[^>]*>1<\/dd>.*<dt[^>]*>weekly downloads<\/dt><dd[^>]*>42<\/dd>/su
+      );
     }
   );
 

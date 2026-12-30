@@ -37,17 +37,19 @@ export const ActivityTotals = ({
   }
 
   return (
-    <section aria-labelledby="activity-title">
-      <h2 className="sr-only" id="activity-title">
+    <section aria-labelledby="activity-title" className="grid gap-3">
+      <h2 className="m-0 text-section font-semibold" id="activity-title">
         Activity
       </h2>
-      <ul className="m-0 grid list-none gap-9 p-0 md:grid-cols-3 md:gap-16">
+      <ul className="m-0 grid list-none gap-2 p-0 md:grid-cols-3 md:gap-10">
         {totals.map((total) => (
-          <li className="grid content-start gap-2 text-copy" key={total.to}>
-            <span className="text-stat font-bold">{total.value}</span>
-            <span className="text-muted">{total.detail}</span>
-            <Link className="link-accent" to={total.to}>
-              {total.label}
+          <li key={total.to}>
+            <Link className="row h-full content-start" to={total.to}>
+              <span className="text-small font-medium text-accent">
+                {total.label}
+              </span>
+              <span className="text-stat font-semibold">{total.value}</span>
+              <span className="text-small text-muted">{total.detail}</span>
             </Link>
           </li>
         ))}

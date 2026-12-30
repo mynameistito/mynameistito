@@ -1,18 +1,23 @@
-import { Link } from "@tanstack/react-router";
-import { ChevronDown, Search } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectItemIndicator,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/react/select";
+import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
 
 import { PageOpening } from "@/components/page-opening";
-import { ProjectFeature } from "@/features/projects/components/project-feature";
-import {
-  hasOwnDescription,
-  isProjectVisible,
-  projectSlug,
-} from "@/features/projects/project";
+import { SearchField } from "@/components/search-field";
+import { ProjectRow } from "@/features/projects/components/project-row";
+import { isProjectVisible } from "@/features/projects/project";
 import type { Project } from "@/features/projects/project";
 import {
   filterProjects,
   groupByLanguage,
+  listLanguages,
 } from "@/features/projects/project-filter";
 
 interface ProjectDirectoryProps {
@@ -26,8 +31,58 @@ interface ProjectDirectoryProps {
 
 const collapsedPhoneCount = 10;
 
+// The select treats an empty value as no choice, so "all" needs a name.
+const allLanguages = "all";
+
 const projectCount = (count: number) =>
   `${count} ${count === 1 ? "project" : "projects"}`;
+
+const LanguageSelect = ({
+  languages,
+  onChange,
+  value,
+}: {
+  readonly languages: readonly string[];
+  readonly onChange: (language: string) => void;
+  readonly value: string;
+}) => {
+  const items = [
+    { label: "All languages", value: allLanguages },
+    ...languages.map((language) => ({ label: language, value: language })),
+  ];
+
+  return (
+    <Select
+      items={items}
+      onValueChange={(next) => {
+        onChange(next === null || next === allLanguages ? "" : next);
+      }}
+      value={value === "" ? allLanguages : value}
+    >
+      <SelectTrigger
+        aria-label="Language"
+        className="input flex items-center justify-between gap-3 sm:w-52"
+        id="project-language"
+      >
+        <SelectValue />
+        <ChevronDown aria-hidden="true" className="text-muted" size={18} />
+      </SelectTrigger>
+      <SelectContent
+        className="popup max-h-80 min-w-(--anchor-width) overflow-y-auto p-1.5"
+        sideOffset={6}
+      >
+        {items.map((item) => (
+          <SelectItem className="option" key={item.value} value={item.value}>
+            {item.label}
+            <SelectItemIndicator>
+              <Check aria-hidden="true" className="text-accent" size={16} />
+            </SelectItemIndicator>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+};
 
 const OtherProjects = ({
   projects,
@@ -40,7 +95,7 @@ const OtherProjects = ({
   const groups = groupByLanguage(projects);
   const collapses = !isExpanded && !isFiltered;
 
-  // Phones show one flat list, so the cut-off counts across language groups.
+  // Phones cut the list short, counting across language groups.
   const collapsedNames = new Set(
     collapses
       ? groups
@@ -51,22 +106,22 @@ const OtherProjects = ({
   );
 
   return (
-    <section aria-labelledby="other-title" className="grid gap-5.5 md:gap-22">
-      <h2 className="m-0 font-normal text-muted md:sr-only" id="other-title">
+    <section aria-labelledby="other-title" className="grid gap-10">
+      <h2 className="sr-only" id="other-title">
         Other projects, <span>{projectCount(projects.length)}</span>
       </h2>
       {groups.map((group) => (
         <div
-          className={`split-row ${group.projects.every((project) => collapsedNames.has(project.name)) ? "max-md:hidden" : ""}`}
+          className={`grid gap-2 ${group.projects.every((project) => collapsedNames.has(project.name)) ? "max-md:hidden" : ""}`}
           key={group.language}
         >
-          <div className="hidden content-start gap-2.5 md:grid">
-            <h3 className="m-0 text-section font-bold">{group.language}</h3>
-            <p className="m-0 text-muted">
+          <h3 className="m-0 flex items-baseline gap-2.5 text-section font-semibold">
+            {group.language}
+            <span className="text-small font-normal tracking-normal text-muted">
               {projectCount(group.projects.length)}
-            </p>
-          </div>
-          <ul className="m-0 grid list-none gap-x-12 gap-y-5.5 p-0 md:gap-y-7 lg:grid-cols-2">
+            </span>
+          </h3>
+          <ul className="m-0 grid list-none gap-x-10 p-0 md:grid-cols-2">
             {group.projects.map((project) => (
               <li
                 className={
@@ -74,18 +129,7 @@ const OtherProjects = ({
                 }
                 key={project.name}
               >
-                <Link
-                  className="group grid gap-1"
-                  params={{ slug: projectSlug(project.name) }}
-                  to="/projects/$slug"
-                >
-                  <span className="text-name font-semibold wrap-anywhere transition-colors group-hover:text-accent">
-                    {project.name}
-                  </span>
-                  {hasOwnDescription(project) && (
-                    <span className="text-muted">{project.description}</span>
-                  )}
-                </Link>
+                <ProjectRow hidesLanguages project={project} />
               </li>
             ))}
           </ul>
@@ -93,7 +137,7 @@ const OtherProjects = ({
       ))}
       {collapsedNames.size > 0 && (
         <button
-          className="link-accent md:hidden"
+          className="button button-secondary md:hidden"
           onClick={() => {
             setIsExpanded(true);
           }}
@@ -122,10 +166,6 @@ export const ProjectDirectory = ({
 }: ProjectDirectoryProps) => {
   const visibleProjects = projects.filter(isProjectVisible);
 
-  const languages = [
-    ...new Set(visibleProjects.flatMap((project) => project.languages)),
-  ].toSorted((left, right) => left.localeCompare(right));
-
   const filteredProjects = filterProjects(
     visibleProjects,
     query,
@@ -139,87 +179,64 @@ export const ProjectDirectory = ({
   const otherProjects = filteredProjects.filter((project) => !project.featured);
 
   return (
-    <main className="page-shell pb-18 md:pb-28">
-      <PageOpening
-        description="Things I've built and shipped."
-        title="Projects"
-      />
-
-      <div className="grid gap-11 md:gap-22">
-        <div className="grid gap-5 md:grid-cols-2 md:gap-6">
-          <label className="field" htmlFor="project-search">
-            Search projects
-            <input
-              autoComplete="off"
-              className="field-input field-input-with-icon"
-              id="project-search"
-              onChange={(event) => {
-                onQueryChange(event.currentTarget.value);
-              }}
-              placeholder="Name or description"
-              type="search"
-              value={query}
-            />
-            <Search aria-hidden="true" className="field-icon" size={18} />
-          </label>
-          <label className="field" htmlFor="project-language">
-            Language
-            <select
-              className="field-input field-input-with-icon"
-              id="project-language"
-              onChange={(event) => {
-                onLanguageChange(event.currentTarget.value);
-              }}
-              value={selectedLanguage}
-            >
-              <option value="">All languages</option>
-              {languages.map((language) => (
-                <option key={language} value={language}>
-                  {language}
-                </option>
-              ))}
-            </select>
-            <ChevronDown aria-hidden="true" className="field-icon" size={18} />
-          </label>
-        </div>
-
-        {filteredProjects.length === 0 && (
-          <div className="grid gap-3">
-            <output className="m-0 block text-lead text-muted">
-              No projects match the current filters.
-            </output>
-            <button
-              className="link-accent"
-              onClick={onClearFilters}
-              type="button"
-            >
-              Clear filters
-            </button>
-          </div>
-        )}
-
-        {featuredProjects.length > 0 && (
-          <section aria-labelledby="featured-title" className="grid gap-4">
-            <h2 className="m-0 font-normal text-muted" id="featured-title">
-              Featured projects
-            </h2>
-            <ul className="m-0 grid list-none gap-9 p-0 md:gap-14">
-              {featuredProjects.map((project) => (
-                <li key={project.name}>
-                  <ProjectFeature project={project} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {otherProjects.length > 0 && (
-          <OtherProjects
-            isFiltered={query.trim().length > 0 || selectedLanguage.length > 0}
-            projects={otherProjects}
+    <main className="grid gap-10 pt-4 lg:pt-0">
+      <div className="grid gap-6">
+        <PageOpening
+          description="Things I've built and shipped."
+          title="Projects"
+        />
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <SearchField
+            id="project-search"
+            label="Search projects"
+            onChange={onQueryChange}
+            placeholder="Search by name or description"
+            value={query}
           />
-        )}
+          <LanguageSelect
+            languages={listLanguages(visibleProjects)}
+            onChange={onLanguageChange}
+            value={selectedLanguage}
+          />
+        </div>
       </div>
+
+      {filteredProjects.length === 0 && (
+        <div className="grid gap-2">
+          <output className="m-0 block text-muted">
+            No projects match the current filters.
+          </output>
+          <button
+            className="link-accent"
+            onClick={onClearFilters}
+            type="button"
+          >
+            Clear filters
+          </button>
+        </div>
+      )}
+
+      {featuredProjects.length > 0 && (
+        <section aria-labelledby="featured-title" className="grid gap-2">
+          <h2 className="m-0 text-section font-semibold" id="featured-title">
+            Featured projects
+          </h2>
+          <ul className="m-0 grid list-none gap-1 p-0">
+            {featuredProjects.map((project) => (
+              <li key={project.name}>
+                <ProjectRow project={project} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {otherProjects.length > 0 && (
+        <OtherProjects
+          isFiltered={query.trim().length > 0 || selectedLanguage.length > 0}
+          projects={otherProjects}
+        />
+      )}
     </main>
   );
 };

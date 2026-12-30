@@ -17,10 +17,10 @@ const markdownComponents: Components = {
     </a>
   ),
   h2: ({ children }) => (
-    <h2 className="mt-4 mb-0 text-section font-bold">{children}</h2>
+    <h2 className="mt-4 mb-0 text-section font-semibold">{children}</h2>
   ),
   p: ({ children }) => (
-    <p className="m-0 text-intro leading-article">{children}</p>
+    <p className="m-0 text-name leading-article">{children}</p>
   ),
 };
 
@@ -69,23 +69,23 @@ const BlogPostPage = () => {
   }, [slug]);
 
   return (
-    <main className="page-shell pt-8 pb-18 md:pt-24 md:pb-24">
-      <article className="grid gap-10 md:gap-16">
-        <header className="grid gap-4.5">
+    <main className="pt-4 lg:pt-0">
+      <article className="grid max-w-170 gap-8">
+        <header className="grid gap-3">
           <Link className="link-accent" to="/blog">
             All posts
           </Link>
-          <h1 className="m-0 text-post font-bold wrap-break-word">
+          <h1 className="m-0 text-hero font-semibold text-balance wrap-break-word">
             {post.title}
           </h1>
-          <p aria-live="polite" className="m-0 text-copy text-muted">
+          <p aria-live="polite" className="m-0 text-muted">
             <time dateTime={post.publishedAt}>
               {formatPostDate(post.publishedAt)}
             </time>
             {views !== null && `, ${formatViews(views)}`}
           </p>
         </header>
-        <div className="grid max-w-[720px] gap-7.5 lg:ml-[28rem]">
+        <div className="grid gap-5">
           <ReactMarkdown components={markdownComponents}>
             {post.body}
           </ReactMarkdown>
@@ -122,8 +122,8 @@ export const Route = createFileRoute("/blog/$slug")({
     };
   },
   notFoundComponent: () => (
-    <main className="page-shell grid gap-4 pt-8 pb-24 md:pt-24">
-      <p className="m-0 text-lead text-muted">That post doesn’t exist.</p>
+    <main className="grid gap-4 pt-4 lg:pt-0">
+      <p className="m-0 text-muted">That post doesn’t exist.</p>
       <Link className="link-accent" to="/blog">
         Back to the blog
       </Link>

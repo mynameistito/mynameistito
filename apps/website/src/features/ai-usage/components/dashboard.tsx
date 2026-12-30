@@ -1,5 +1,6 @@
 import { useHydrated } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useState } from "react";
+import type { PointerEvent, ReactNode } from "react";
 
 import { PageOpening } from "@/components/page-opening";
 import { profile } from "@/domain/profile";
@@ -112,10 +113,10 @@ const DashboardSection = ({
   readonly description: ReactNode;
   readonly children: ReactNode;
 }) => (
-  <section className="split-row">
-    <div className="grid content-start gap-2.5">
-      <h2 className="m-0 text-section font-bold">{title}</h2>
-      <p className="m-0 max-w-xs text-muted">{description}</p>
+  <section className="grid content-start gap-4">
+    <div>
+      <h2 className="m-0 text-section font-semibold">{title}</h2>
+      <p className="m-0 max-w-prose text-small text-muted">{description}</p>
     </div>
     <div className="min-w-0">{children}</div>
   </section>
@@ -148,37 +149,37 @@ const RecentUsage = ({
       <div className="overflow-x-auto">
         <table
           aria-label="Recent AI usage"
-          className="w-full min-w-[560px] table-fixed text-right text-copy tabular-nums"
+          className="w-full min-w-[520px] table-fixed text-right tabular-nums"
         >
           <thead className="text-muted">
             <tr>
-              <th className="py-3 text-left font-normal" scope="col">
+              <th className="py-2 text-left text-small font-normal" scope="col">
                 Period
               </th>
-              <th className="py-3 font-normal" scope="col">
+              <th className="py-2 text-small font-normal" scope="col">
                 Tokens
               </th>
-              <th className="py-3 font-normal" scope="col">
+              <th className="py-2 text-small font-normal" scope="col">
                 Tokens/day
               </th>
-              <th className="py-3 font-normal" scope="col">
+              <th className="py-2 text-small font-normal" scope="col">
                 Spend
               </th>
-              <th className="py-3 font-normal" scope="col">
+              <th className="py-2 text-small font-normal" scope="col">
                 Spend/day
               </th>
             </tr>
           </thead>
           <tbody>
             {periods.map(({ days, tokens, cost, dailyTokens, dailyCost }) => (
-              <tr key={days}>
-                <th className="py-3 text-left font-semibold" scope="row">
+              <tr className="border-t border-line" key={days}>
+                <th className="py-2.5 text-left font-medium" scope="row">
                   Last {days} days
                 </th>
-                <td className="py-3">{compactTokens(tokens)}</td>
-                <td className="py-3">{compactTokens(dailyTokens)}</td>
-                <td className="py-3">{currencyFormat.format(cost)}</td>
-                <td className="py-3">{currencyFormat.format(dailyCost)}</td>
+                <td className="py-2.5">{compactTokens(tokens)}</td>
+                <td className="py-2.5">{compactTokens(dailyTokens)}</td>
+                <td className="py-2.5">{currencyFormat.format(cost)}</td>
+                <td className="py-2.5">{currencyFormat.format(dailyCost)}</td>
               </tr>
             ))}
           </tbody>
@@ -188,11 +189,21 @@ const RecentUsage = ({
   );
 };
 
+/** Shows the latest weeks first where the calendar has to scroll.
+ * @param element - The calendar's scroll container.
+ */
+const scrollToLatest = (element: HTMLDivElement | null) => {
+  if (element) {
+    element.scrollLeft = element.scrollWidth;
+  }
+};
+
 const ActivityCalendar = ({
   contributions,
 }: {
   readonly contributions: NonNullable<TokscaleSnapshot>["data"]["contributions"];
 }) => {
+  const [hoveredDay, setHoveredDay] = useState<CalendarDay | null>(null);
   const weeks = buildCalendar(contributions);
   const labels = monthLabels(weeks);
 
@@ -203,14 +214,26 @@ const ActivityCalendar = ({
   const count = calendarDays.reduce((total, day) => total + day.tokens, 0);
   const activeDays = calendarDays.filter((day) => day.tokens > 0).length;
 
+  const showDay = (event: PointerEvent<HTMLElement>) => {
+    const date =
+      event.target instanceof HTMLElement
+        ? event.target.dataset.date
+        : undefined;
+
+    setHoveredDay(calendarDays.find((day) => day.date === date) ?? null);
+  };
+
   return (
-    <section className="grid min-w-0 gap-4.5">
-      <h2 className="m-0 text-section font-bold">Daily token usage</h2>
-      <p className="m-0 text-muted">
-        {compactTokens(count)} tokens across {numberFormat.format(activeDays)}{" "}
-        active days in the last year
-      </p>
-      <div className="grid gap-2 overflow-x-auto">
+    <section className="grid min-w-0 gap-4">
+      <div>
+        <h2 className="m-0 text-section font-semibold">Daily token usage</h2>
+        <p className="m-0 text-small text-muted">
+          {hoveredDay
+            ? `${formatDate(hoveredDay.date)}: ${compactTokens(hoveredDay.tokens)} tokens, ${currencyFormat.format(hoveredDay.cost)}`
+            : `${compactTokens(count)} tokens across ${numberFormat.format(activeDays)} active days in the last year`}
+        </p>
+      </div>
+      <div className="grid gap-2 overflow-x-auto" ref={scrollToLatest}>
         <div aria-hidden="true" className="tokscale-month-labels">
           {labels.map((month) => (
             <span
@@ -224,6 +247,10 @@ const ActivityCalendar = ({
         <figure
           aria-label="Daily Tokscale token usage over the last year"
           className="tokscale-heatmap m-0"
+          onPointerLeave={() => {
+            setHoveredDay(null);
+          }}
+          onPointerOver={showDay}
         >
           {weeks.map((week, weekIndex) => (
             <span className="tokscale-heatmap-week" key={weekIndex}>
@@ -236,6 +263,7 @@ const ActivityCalendar = ({
                       : undefined
                   }
                   className="tokscale-heatmap-day"
+                  data-date={day?.date}
                   data-level={day?.intensity ?? 0}
                   key={`${weekIndex}-${dayIndex}`}
                   role={day ? "img" : undefined}
@@ -250,7 +278,7 @@ const ActivityCalendar = ({
         {[0, 1, 2, 3, 4].map((level) => (
           <span
             aria-hidden="true"
-            className="tokscale-heatmap-day size-4"
+            className="tokscale-heatmap-day size-3.5"
             data-level={level}
             key={level}
           />
@@ -279,16 +307,16 @@ const UsageRanking = ({
   return (
     <DashboardSection description={description} title={title}>
       {rows.length ? (
-        <ol className="m-0 grid list-none gap-4.5 p-0">
+        <ol className="m-0 grid list-none gap-4 p-0">
           {rows.map((row) => (
             <li
-              className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 gap-y-1.5 text-lg tabular-nums lg:grid-cols-[170px_minmax(0,1fr)_5rem_7rem] lg:gap-x-6"
+              className="grid grid-cols-[minmax(0,1fr)_auto_6rem] items-center gap-x-3 gap-y-1.5 tabular-nums"
               key={row.label}
             >
-              <span className="truncate font-semibold">{row.label}</span>
+              <span className="truncate font-medium">{row.label}</span>
               <span
                 aria-hidden="true"
-                className="share-bar h-5 max-lg:order-last max-lg:col-span-full"
+                className="share-bar order-last col-span-full"
                 style={{ "--share": `${(row.tokens / maxTokens) * 100}%` }}
               />
               <span className="text-right">{compactTokens(row.tokens)}</span>
@@ -299,9 +327,7 @@ const UsageRanking = ({
           ))}
         </ol>
       ) : (
-        <p className="m-0 text-lead text-muted">
-          No breakdown is available yet.
-        </p>
+        <p className="m-0 text-muted">No breakdown is available yet.</p>
       )}
     </DashboardSection>
   );
@@ -327,13 +353,13 @@ const CurrentSubscriptions = () => (
     }
     title="Current subscriptions"
   >
-    <ul className="m-0 grid list-none gap-7 p-0 text-lg">
+    <ul className="m-0 grid list-none gap-3 p-0">
       {subscriptions.map(({ name, plan, monthlyNzd }) => (
         <li
           className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_12rem]"
           key={name}
         >
-          <span className="font-semibold">{name}</span>
+          <span className="font-medium">{name}</span>
           <span className="text-muted max-sm:order-last">{plan}</span>
           <span className="text-right">
             {currencyFormat.format(monthlyNzd * usdPerNzd)} USD/month
@@ -353,10 +379,10 @@ const LifetimeTotal = ({
   readonly value: string;
   readonly detail: string;
 }) => (
-  <div className="grid content-start gap-2 text-copy text-muted">
+  <div className="grid content-start gap-1 text-small text-muted">
     <dt>{label}</dt>
-    <dd className="m-0 grid gap-2">
-      <span className="text-total font-bold wrap-anywhere text-text">
+    <dd className="m-0 grid gap-1">
+      <span className="text-stat font-semibold wrap-anywhere text-text">
         {value}
       </span>
       {detail}
@@ -381,9 +407,9 @@ export const AiUsageDashboard = ({
 }) => {
   if (!snapshot) {
     return (
-      <main className="page-shell pb-18 md:pb-24">
+      <main className="grid gap-10 pt-4 lg:pt-0">
         <DashboardOpening />
-        <div className="grid gap-14 md:gap-22">
+        <div className="grid gap-14">
           <CurrentSubscriptions />
           <DashboardSection
             description="The next Tokscale snapshot has been queued. Please check back shortly."
@@ -404,12 +430,12 @@ export const AiUsageDashboard = ({
   const [topModel] = models;
 
   return (
-    <main className="page-shell pb-18 md:pb-24">
+    <main className="grid gap-10 pt-4 lg:pt-0">
       <DashboardOpening />
 
-      <div className="grid gap-14 md:gap-22">
+      <div className="grid gap-14">
         <section aria-label="Lifetime usage summary">
-          <dl className="m-0 grid gap-9 md:grid-cols-3 md:gap-10 lg:gap-16">
+          <dl className="m-0 grid gap-6 sm:grid-cols-3 sm:gap-8">
             <LifetimeTotal
               detail={`${numberFormat.format(data.stats.activeDays)} active days`}
               label="Tokens tracked"
@@ -437,27 +463,29 @@ export const AiUsageDashboard = ({
           contributions={data.contributions}
           refreshedAt={latestUpdate}
         />
-        <UsageRanking
-          description="Token totals and estimated spend by tool."
-          rows={harnesses.slice(0, 5).map((item) => ({
-            label: item.client,
-            tokens: item.tokens,
-            cost: item.cost,
-          }))}
-          title="Favorite harnesses"
-        />
-        <UsageRanking
-          description="Models ranked by total tokens recorded."
-          rows={models.slice(0, 5).map((item) => ({
-            label: item.model,
-            tokens: item.tokens,
-            cost: item.cost,
-          }))}
-          title="Favorite models"
-        />
+        <div className="grid gap-14 md:grid-cols-2">
+          <UsageRanking
+            description="Token totals and estimated spend by tool."
+            rows={harnesses.slice(0, 5).map((item) => ({
+              label: item.client,
+              tokens: item.tokens,
+              cost: item.cost,
+            }))}
+            title="Favorite harnesses"
+          />
+          <UsageRanking
+            description="Models ranked by total tokens recorded."
+            rows={models.slice(0, 5).map((item) => ({
+              label: item.model,
+              tokens: item.tokens,
+              cost: item.cost,
+            }))}
+            title="Favorite models"
+          />
+        </div>
         <CurrentSubscriptions />
 
-        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 text-muted">
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 text-small text-muted">
           <p className="m-0">
             {latestDay
               ? `Most recent usage: ${formatDate(latestDay.date)}.`

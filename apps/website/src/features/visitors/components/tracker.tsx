@@ -1,4 +1,10 @@
 import { useRouterState } from "@tanstack/react-router";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@ui-sdk/react/popover";
 import { Effect } from "effect";
 import { UsersRound } from "lucide-react";
 import { createContext, useContext, useEffect, useState } from "react";
@@ -88,60 +94,42 @@ export const VisitorSummary = ({
   );
 };
 
-/** Shows live, daily, and lifetime visitor counts in an expandable panel.
+/** Shows live, daily, and lifetime visitor counts in a popover.
  * @returns The compact visitor activity disclosure.
  */
 export const VisitorActivity = () => {
   const counts = useContext(VisitorCountsContext);
-  const [isOpen, setIsOpen] = useState(false);
+
+  const rows = [
+    { label: "Here now", value: counts?.live },
+    { label: "Joined today", value: counts?.daily },
+    { label: "Total visitors", value: counts?.total },
+  ];
 
   return (
-    <div className="relative w-fit">
-      <button
-        aria-controls="visitor-activity-details"
-        aria-expanded={isOpen}
-        aria-label={isOpen ? "Hide visitor activity" : "View visitor activity"}
-        className="flex h-9 items-center gap-2 px-2 text-muted transition-colors hover:text-accent"
-        onClick={() => {
-          setIsOpen((open) => !open);
-        }}
-        type="button"
+    <Popover>
+      <PopoverTrigger
+        aria-label="View visitor activity"
+        className="icon-button grid-flow-col gap-2 px-2.5"
       >
         <UsersRound aria-hidden="true" size={18} />
         {counts && <span>{counts.live.toLocaleString()}</span>}
-      </button>
-      {isOpen && (
-        <div
-          className="absolute top-full right-0 z-10 mt-2 min-w-48 rounded-control bg-surface p-4"
-          id="visitor-activity-details"
-        >
-          <p className="m-0 text-sm font-medium text-text">Visitor activity</p>
-          <p className="mt-2 mb-0 flex items-center justify-between gap-4 text-sm text-muted">
-            <span className="flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className="size-1.5 rounded-full bg-accent"
-              />
-              Here now
-            </span>
-            <span className="font-medium text-text">
-              {counts ? counts.live.toLocaleString() : "—"}
-            </span>
-          </p>
-          <p className="mt-1 mb-0 flex items-center justify-between gap-4 text-sm text-muted">
-            <span>Joined today</span>
-            <span className="font-medium text-text">
-              {counts ? counts.daily.toLocaleString() : "—"}
-            </span>
-          </p>
-          <p className="mt-1 mb-0 flex items-center justify-between gap-4 text-sm text-muted">
-            <span>Total visitors</span>
-            <span className="font-medium text-text">
-              {counts ? counts.total.toLocaleString() : "—"}
-            </span>
-          </p>
-        </div>
-      )}
-    </div>
+      </PopoverTrigger>
+      <PopoverContent className="popup w-56 p-4" side="top" sideOffset={8}>
+        <PopoverTitle className="m-0 text-small font-semibold">
+          Visitors
+        </PopoverTitle>
+        <dl className="m-0 mt-2 grid gap-1 text-small">
+          {rows.map((row) => (
+            <div className="flex justify-between gap-4" key={row.label}>
+              <dt className="text-muted">{row.label}</dt>
+              <dd className="m-0 tabular-nums">
+                {row.value?.toLocaleString() ?? "—"}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </PopoverContent>
+    </Popover>
   );
 };

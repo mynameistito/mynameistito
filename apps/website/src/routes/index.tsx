@@ -1,10 +1,10 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 
-import { AvatarFigure } from "@/components/avatar-figure";
 import { ExperienceSection } from "@/components/experience-section";
 import { profile } from "@/domain/profile";
 import type { ActivitySummary } from "@/features/home/activity";
 import { ActivityTotals } from "@/features/home/components/activity-totals";
+import { SkyStage } from "@/features/home/components/sky-stage";
 import { FeaturedProjects } from "@/features/projects/components/featured-projects";
 import { isProjectVisible } from "@/features/projects/project";
 import { siteUrl, socialMeta } from "@/features/social/meta";
@@ -29,56 +29,40 @@ const safelyGetActivity = async (): Promise<ActivitySummary> => {
 };
 
 const Home = () => {
-  const { activity, projects } = Route.useLoaderData();
+  const { activity, projects, renderedAt } = Route.useLoaderData();
 
   return (
-    <main>
-      <section
-        aria-label="Introduction"
-        className="avatar-opening home-opening"
-      >
-        <AvatarFigure />
-        <div className="page-shell relative grid justify-items-start gap-6 max-md:pt-6.5 md:gap-7">
-          <h1 className="m-0 text-hero font-bold text-balance md:max-w-[39vw] md:text-wrap 2xl:max-w-[560px]">
-            I like messing with things and seeing where they go.
-          </h1>
-          <p className="m-0 pt-11 text-lg text-muted md:max-w-[34vw] md:pt-0 md:text-xl md:leading-normal lg:max-w-[440px]">
-            I&apos;m a developer from New Zealand. I build tools, services, and
-            experiments around whatever has my attention.
-          </p>
-          <div className="hidden gap-3 pt-2 md:flex">
-            <Link className="button button-primary" to="/projects">
-              See projects
-            </Link>
-            <Link className="button button-secondary" to="/contact">
-              Hit me up
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <div className="page-shell grid gap-18 pt-18 pb-14 md:gap-34 md:pt-30 md:pb-24">
-        <FeaturedProjects
-          projects={projects.filter((project) => project.featured).slice(0, 3)}
-          total={projects.filter(isProjectVisible).length}
-        />
-        <ExperienceSection />
-        <ActivityTotals {...activity} />
-      </div>
-
+    <main className="grid gap-16">
+      <SkyStage renderedAt={renderedAt} />
+      <FeaturedProjects
+        projects={projects.filter((project) => project.featured).slice(0, 3)}
+        total={projects.filter(isProjectVisible).length}
+      />
+      <ExperienceSection />
+      <ActivityTotals {...activity} />
       <section
         aria-labelledby="chat-title"
-        className="hidden bg-surface pt-40 pb-5 md:block"
+        className="flex flex-wrap items-center justify-between gap-x-10 gap-y-4"
       >
-        <div className="page-shell grid justify-items-start gap-6">
-          <h2 className="m-0 text-band font-bold" id="chat-title">
+        <div>
+          <h2 className="m-0 text-section font-semibold" id="chat-title">
             Want to chat?
           </h2>
-          <p className="m-0 text-xl leading-normal text-muted">
+          <p className="m-0 text-muted">
             Hit me up. Discord is the fastest way to reach me.
           </p>
-          <Link className="button button-primary" to="/contact">
-            Hit me up
+        </div>
+        <div className="flex flex-wrap gap-2.5">
+          <a
+            className="button button-primary"
+            href={`https://discord.com/users/${profile.discord}`}
+            rel="noreferrer"
+            target="_blank"
+          >
+            Message on Discord
+          </a>
+          <Link className="button button-secondary" to="/contact">
+            Other ways
           </Link>
         </div>
       </section>
@@ -93,7 +77,7 @@ export const Route = createFileRoute("/")({
       safelyGetActivity(),
     ]);
 
-    return { activity, projects };
+    return { activity, projects, renderedAt: Date.now() };
   },
   component: Home,
   head: () => ({

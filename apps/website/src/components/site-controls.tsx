@@ -1,6 +1,8 @@
 import { Moon, Sun, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 
+import { Hint } from "@/components/hint";
+
 type Theme = "dark" | "light";
 
 const settingsEvent = "site-settings-change";
@@ -102,36 +104,42 @@ export const SiteControls = () => {
     };
   }, [soundOn]);
 
+  const soundLabel = soundOn ? "Turn click sounds off" : "Turn click sounds on";
+
   return (
     <div className="flex items-center">
-      <button
-        aria-label={soundOn ? "Turn click sounds off" : "Turn click sounds on"}
-        className="grid size-10 place-items-center transition-colors hover:text-accent lg:size-9 lg:text-muted"
-        onClick={() => {
-          updateSetting("sound", soundOn ? "off" : "on");
-        }}
-        type="button"
-      >
-        {soundOn ? (
-          <Volume2 aria-hidden="true" size={18} />
-        ) : (
-          <VolumeX aria-hidden="true" size={18} />
-        )}
-      </button>
-      <button
-        aria-label="Toggle color theme"
-        className="grid size-10 place-items-center transition-colors hover:text-accent lg:size-9 lg:text-muted"
-        onClick={() => {
-          updateSetting("theme", theme === "dark" ? "light" : "dark");
-        }}
-        type="button"
-      >
-        {theme === "dark" ? (
-          <Moon aria-hidden="true" size={18} />
-        ) : (
-          <Sun aria-hidden="true" size={18} />
-        )}
-      </button>
+      <Hint label={soundLabel}>
+        <button
+          aria-label={soundLabel}
+          className="icon-button"
+          onClick={() => {
+            updateSetting("sound", soundOn ? "off" : "on");
+          }}
+          type="button"
+        >
+          {soundOn ? (
+            <Volume2 aria-hidden="true" size={18} />
+          ) : (
+            <VolumeX aria-hidden="true" size={18} />
+          )}
+        </button>
+      </Hint>
+      <Hint label="Toggle color theme">
+        <button
+          aria-label="Toggle color theme"
+          className="icon-button"
+          onClick={() => {
+            updateSetting("theme", theme === "dark" ? "light" : "dark");
+          }}
+          type="button"
+        >
+          {theme === "dark" ? (
+            <Moon aria-hidden="true" size={18} />
+          ) : (
+            <Sun aria-hidden="true" size={18} />
+          )}
+        </button>
+      </Hint>
     </div>
   );
 };

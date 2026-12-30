@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 
+import { AvatarTile } from "@/components/avatar-tile";
 import { profile } from "@/domain/profile";
 import { socialMeta } from "@/features/social/meta";
 import {
@@ -53,33 +54,34 @@ const LinksPage = () => {
   ];
 
   return (
-    <main className="page-shell grid min-h-dvh content-center gap-9 py-16">
-      <header className="grid gap-1">
-        <h1 className="m-0 text-total font-bold">{profile.name}</h1>
-        <p className="m-0 text-lead text-muted">@{profile.x}</p>
+    <main className="mx-auto grid w-full max-w-lg flex-1 content-center gap-8 px-5 py-14">
+      <header className="flex items-center gap-4">
+        <AvatarTile className="size-18 rounded-2xl" />
+        <div>
+          <h1 className="m-0 text-title font-semibold">{profile.name}</h1>
+          <p className="m-0 text-muted">@{profile.x}</p>
+        </div>
       </header>
-      <nav aria-label="Tito's links" className="grid gap-5.5">
+      <nav aria-label="Tito's links" className="grid gap-2">
         {links.map((link) => {
           const isExternal = !link.href.startsWith("/");
 
           return (
             <a
-              className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-0.5 md:grid-cols-[220px_minmax(0,1fr)_auto]"
+              className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 rounded-2xl bg-surface px-4.5 py-3.5 transition-colors hover:bg-line"
               href={link.href}
               key={link.label}
               rel={isExternal ? "noreferrer" : undefined}
               target={isExternal ? "_blank" : undefined}
             >
-              <span className="text-destination font-semibold transition-colors group-hover:text-accent">
-                {link.label}
-              </span>
-              <span className="text-copy text-muted max-md:order-last">
-                {link.detail}
+              <span className="grid">
+                <span className="font-semibold">{link.label}</span>
+                <span className="text-small text-muted">{link.detail}</span>
               </span>
               <ArrowUpRight
                 aria-hidden="true"
-                className="text-accent"
-                size={22}
+                className="text-muted transition-colors group-hover:text-text"
+                size={20}
               />
               {isExternal && (
                 <span className="sr-only">Opens in a new tab</span>

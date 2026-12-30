@@ -1,13 +1,24 @@
 import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@ui-sdk/react/collapsible";
+import {
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
+import {
+  ChevronDown,
   ExternalLink,
   GitMerge,
   GitPullRequest,
   GitPullRequestClosed,
-  Search,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { PageOpening } from "@/components/page-opening";
+import { SearchField } from "@/components/search-field";
 import type {
   ContributionRepository,
   PullRequestState,
@@ -22,7 +33,7 @@ const collapsedPullRequestCount = 5;
 
 const pullRequestStatus = {
   Open: { Icon: GitPullRequest, color: "text-pr-open" },
-  Merged: { Icon: GitMerge, color: "text-accent" },
+  Merged: { Icon: GitMerge, color: "text-pr-merged" },
   Closed: { Icon: GitPullRequestClosed, color: "text-muted" },
 } satisfies Record<
   PullRequestState,
@@ -35,32 +46,26 @@ const repositoryTotals = ({ pullRequests, stars }: ContributionRepository) =>
 const PullRequestList = ({
   pullRequests,
 }: Pick<ContributionRepository, "pullRequests">) => (
-  <ul className="m-0 grid list-none gap-3.5 p-0">
+  <ul className="m-0 grid list-none p-0">
     {pullRequests.map((pullRequest) => {
       const { Icon, color } = pullRequestStatus[pullRequest.state];
 
       return (
         <li key={pullRequest.number}>
           <a
-            className="group grid grid-cols-[20px_minmax(0,1fr)] items-baseline gap-x-4 sm:grid-cols-[20px_minmax(0,1fr)_auto_4rem] sm:gap-x-5"
+            className="row grid-cols-[18px_minmax(0,1fr)] gap-x-3 py-2 sm:grid-cols-[18px_minmax(0,1fr)_auto]"
             href={pullRequest.url}
             rel="noreferrer"
             target="_blank"
           >
             <Icon
               aria-hidden="true"
-              className={`translate-y-1 self-start ${color}`}
-              size={20}
+              className={`translate-y-0.75 ${color}`}
+              size={18}
             />
-            <span className="text-lg wrap-anywhere transition-colors group-hover:text-accent">
-              {pullRequest.title}
-            </span>
-            <span className="col-start-2 text-muted sm:col-start-auto sm:text-right">
-              {pullRequest.state}
-              <span className="sm:hidden"> #{pullRequest.number}</span>
-            </span>
-            <span className="hidden text-right text-muted sm:block">
-              #{pullRequest.number}
+            <span className="wrap-anywhere">{pullRequest.title}</span>
+            <span className="text-small text-muted tabular-nums max-sm:col-start-2">
+              {pullRequest.state} #{pullRequest.number}
             </span>
           </a>
         </li>
@@ -87,83 +92,77 @@ const FeaturedRepository = ({
   const hiddenCount = pullRequests.length - visiblePullRequests.length;
 
   return (
-    <section aria-label={repository.repo} className="split-row">
-      <div className="grid content-start gap-2.5">
-        <h2 className="m-0 text-section font-bold wrap-anywhere">
+    <section aria-label={repository.repo} className="grid gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6">
+        <h2 className="m-0 text-section font-semibold wrap-anywhere">
           <a
             className="transition-colors hover:text-accent"
             href={repository.url}
             rel="noreferrer"
             target="_blank"
           >
-            {repository.name}
+            {repository.repo}
           </a>
         </h2>
-        <p className="m-0 text-muted">
-          <span className="block wrap-anywhere">{repository.repo}</span>
+        <p className="m-0 text-small text-muted">
           {repositoryTotals(repository)}
         </p>
       </div>
-      <div className="grid content-start gap-3.5">
-        <PullRequestList pullRequests={visiblePullRequests} />
-        {hiddenCount > 0 && (
-          <button
-            className="link-accent"
-            onClick={() => {
-              setIsExpanded(true);
-            }}
-            type="button"
-          >
-            Show {hiddenCount} more
-          </button>
-        )}
-      </div>
+      <PullRequestList pullRequests={visiblePullRequests} />
+      {hiddenCount > 0 && (
+        <button
+          className="link-accent"
+          onClick={() => {
+            setIsExpanded(true);
+          }}
+          type="button"
+        >
+          Show {hiddenCount} more
+        </button>
+      )}
     </section>
   );
 };
 
-const OtherRepositories = ({
+const OtherRepository = ({
   isSearching,
-  repositories,
+  repository,
 }: {
   readonly isSearching: boolean;
-  readonly repositories: readonly ContributionRepository[];
-}) => (
-  <section aria-labelledby="other-repositories-title" className="grid gap-7">
-    <h2 className="m-0 text-section font-bold" id="other-repositories-title">
-      Other repositories
-    </h2>
-    <div className="grid gap-x-12 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
-      {repositories.map((repository) => (
-        <details
-          className="contribution-details group"
-          key={repository.repo}
-          open={isSearching}
-        >
-          <summary className="grid cursor-pointer list-none gap-0.5 [&::-webkit-details-marker]:hidden">
-            <span className="text-name font-semibold wrap-anywhere transition-colors group-open:text-accent hover:text-accent">
-              {repository.name}
-            </span>
-            <span className="wrap-anywhere text-muted">{repository.repo}</span>
-            <span className="text-muted">{repositoryTotals(repository)}</span>
-          </summary>
-          <div className="grid gap-5 pt-5 pb-3">
-            <PullRequestList pullRequests={repository.pullRequests} />
-            <a
-              className="link-accent inline-flex items-center gap-1.5"
-              href={repository.url}
-              rel="noreferrer"
-              target="_blank"
-            >
-              Open repository
-              <ExternalLink aria-hidden="true" size={16} />
-            </a>
-          </div>
-        </details>
-      ))}
-    </div>
-  </section>
-);
+  readonly repository: ContributionRepository;
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <Collapsible onOpenChange={setIsOpen} open={isOpen || isSearching}>
+      <CollapsibleTrigger className="row group w-[calc(100%+28px)] grid-cols-[minmax(0,1fr)_auto] items-center sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+        <span className="font-medium wrap-anywhere">{repository.repo}</span>
+        <span className="text-small text-muted tabular-nums max-sm:order-last">
+          {repositoryTotals(repository)}
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className="text-muted transition-transform group-data-open:rotate-180"
+          size={18}
+        />
+      </CollapsibleTrigger>
+      <CollapsiblePanel className="disclosure-panel -mx-3.5 px-3.5">
+        <div className="grid gap-2 pb-5 sm:pl-4">
+          <PullRequestList pullRequests={repository.pullRequests} />
+          <a
+            className="link-accent inline-flex items-center gap-1.5 text-small"
+            href={repository.url}
+            rel="noreferrer"
+            target="_blank"
+          >
+            Open repository
+            <ExternalLink aria-hidden="true" size={15} />
+          </a>
+        </div>
+      </CollapsiblePanel>
+    </Collapsible>
+  );
+};
 
 /** Displays searchable external repositories and Tito's pull requests.
  * @param repositories - GitHub contribution repositories to display.
@@ -223,79 +222,88 @@ export const OpenSourceBrowser = ({ repositories }: OpenSourceBrowserProps) => {
   );
 
   return (
-    <main className="page-shell pb-18 md:pb-28">
-      <PageOpening
-        description="Contributions to the tools and communities I use."
-        title="Open source"
-      />
-
-      <div className="grid gap-14 md:gap-22">
-        <fieldset className="m-0 grid min-w-0 grid-cols-2 gap-x-6 gap-y-8 border-0 p-0 md:grid-cols-4 md:gap-16">
-          <legend className="sr-only">Filter by state</legend>
-          {pullRequestStates.map((state) => (
-            <button
-              aria-pressed={stateFilter === state}
-              className="group grid justify-items-start gap-1 text-left"
-              key={state}
-              onClick={() => {
-                setStateFilter(state);
-              }}
-              type="button"
-            >
-              <span className="text-stat font-bold transition-colors group-hover:text-accent group-aria-pressed:text-accent">
-                {stateCount(state)}
-              </span>
-              <span className="text-copy text-muted">
-                {state === "All" ? "All pull requests" : state}
-              </span>
-            </button>
-          ))}
-        </fieldset>
-
-        <div>
-          <label className="field" htmlFor="contribution-search">
-            Search contributions
-            <input
-              autoComplete="off"
-              className="field-input field-input-with-icon"
-              id="contribution-search"
-              onChange={(event) => {
-                setQuery(event.currentTarget.value);
-              }}
-              placeholder="Pull request or repository"
-              type="search"
-              value={query}
-            />
-            <Search aria-hidden="true" className="field-icon" size={18} />
-          </label>
+    <main className="grid gap-12 pt-4 lg:pt-0">
+      <div className="grid gap-6">
+        <PageOpening
+          description="Contributions to the tools and communities I use."
+          title="Open source"
+        />
+        <div className="flex flex-col gap-3 md:flex-row">
+          <SearchField
+            id="contribution-search"
+            label="Search contributions"
+            onChange={setQuery}
+            placeholder="Search pull requests"
+            value={query}
+          />
+          <SegmentedControl
+            aria-label="Filter by state"
+            className="segmented"
+            onValueChange={(value) => {
+              setStateFilter(
+                pullRequestStates.find((state) => state === value) ?? "All"
+              );
+            }}
+            value={stateFilter}
+          >
+            <SegmentedControlIndicator className="segmented-indicator" />
+            {pullRequestStates.map((state) => (
+              <SegmentedControlItem
+                className="segmented-item max-sm:px-1.5"
+                key={state}
+                value={state}
+              >
+                {state}
+                <span className="text-small text-muted tabular-nums">
+                  {stateCount(state)}
+                </span>
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
           <output aria-live="polite" className="sr-only">
             {visiblePullRequestCount} of {stateCount("All")} pull requests
           </output>
         </div>
-
-        {filteredRepositories.length === 0 && (
-          <p className="m-0 text-lead text-muted">
-            {isSearching
-              ? `No pull requests match “${query.trim()}”. Try another search or state.`
-              : "No pull requests match the selected state. Try another state."}
-          </p>
-        )}
-
-        {featuredRepositories.map((repository) => (
-          <FeaturedRepository
-            key={repository.repo}
-            repository={repository}
-            showAll={isSearching}
-          />
-        ))}
-
-        {otherRepositories.length > 0 && (
-          <OtherRepositories
-            isSearching={isSearching}
-            repositories={otherRepositories}
-          />
-        )}
       </div>
+
+      {filteredRepositories.length === 0 && (
+        <p className="m-0 text-muted">
+          {isSearching
+            ? `No pull requests match “${query.trim()}”. Try another search or state.`
+            : "No pull requests match the selected state. Try another state."}
+        </p>
+      )}
+
+      {featuredRepositories.map((repository) => (
+        <FeaturedRepository
+          key={repository.repo}
+          repository={repository}
+          showAll={isSearching}
+        />
+      ))}
+
+      {otherRepositories.length > 0 && (
+        <section
+          aria-labelledby="other-repositories-title"
+          className="grid gap-2"
+        >
+          <h2
+            className="m-0 text-section font-semibold"
+            id="other-repositories-title"
+          >
+            Other repositories
+          </h2>
+          <div>
+            {otherRepositories.map((repository) => (
+              <OtherRepository
+                isSearching={isSearching}
+                key={repository.repo}
+                repository={repository}
+              />
+            ))}
+          </div>
+        </section>
+      )}
     </main>
   );
 };

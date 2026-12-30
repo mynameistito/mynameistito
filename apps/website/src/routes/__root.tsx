@@ -35,9 +35,17 @@ const RootDocument = ({ children }: { children: React.ReactNode }) => {
       </head>
       <body className="flex min-h-dvh flex-col bg-page font-sans text-text antialiased">
         <VisitorTracker>
-          {!isLinkHub && <SiteHeader />}
-          {children}
-          {!isLinkHub && <SiteFooter />}
+          {isLinkHub ? (
+            children
+          ) : (
+            <div className="site-frame">
+              <SiteHeader />
+              <div className="site-content">
+                {children}
+                <SiteFooter />
+              </div>
+            </div>
+          )}
         </VisitorTracker>
         <Scripts />
       </body>

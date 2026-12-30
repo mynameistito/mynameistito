@@ -1,30 +1,35 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 
-import { AvatarFigure } from "@/components/avatar-figure";
+import { AvatarTile } from "@/components/avatar-tile";
+import { ExperienceSection } from "@/components/experience-section";
 import { profile } from "@/domain/profile";
 import { socialMeta } from "@/features/social/meta";
 
 const [introduction, ...details] = profile.introduction;
 
 const AboutPage = () => (
-  <main className="avatar-opening about-opening pb-18">
-    <AvatarFigure />
-    <div className="page-shell relative z-10 max-md:pt-8">
-      <div className="grid gap-6 md:max-w-[37.5vw] lg:gap-8 2xl:max-w-[540px]">
-        <h1 className="m-0 text-page-title font-bold">About Tito</h1>
-        <p className="m-0 text-xl leading-introduction font-medium lg:text-2xl lg:leading-introduction">
-          {introduction}
-        </p>
+  <main className="grid gap-16 pt-4 lg:pt-0">
+    <div className="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_260px] md:gap-14">
+      <div className="grid gap-5">
+        <h1 className="m-0 text-title font-semibold">About Tito</h1>
+        <p className="m-0 text-xl leading-relaxed">{introduction}</p>
         {details.map((paragraph) => (
           <p
-            className="m-0 text-lg leading-relaxed text-muted lg:text-xl lg:leading-relaxed"
+            className="m-0 text-name leading-relaxed text-muted"
             key={paragraph}
           >
             {paragraph}
           </p>
         ))}
+        <p className="m-0">
+          <Link className="link-accent" to="/contact">
+            Hit me up
+          </Link>
+        </p>
       </div>
+      <AvatarTile className="aspect-square w-full rounded-3xl max-md:order-first max-md:w-40" />
     </div>
+    <ExperienceSection />
   </main>
 );
 

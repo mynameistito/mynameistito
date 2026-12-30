@@ -1,124 +1,101 @@
 import { Link } from "@tanstack/react-router";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@ui-sdk/react/dialog";
 import { Menu, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
+import { AvatarTile } from "@/components/avatar-tile";
 import { SiteControls } from "@/components/site-controls";
+import { navigationItems } from "@/components/site-navigation";
 import { profile } from "@/domain/profile";
+import { CommandPalette } from "@/features/palette/components/command-palette";
 import {
   VisitorActivity,
   VisitorSummary,
 } from "@/features/visitors/components/tracker";
 
-const navigationItems = [
-  { label: "Projects", to: "/projects" },
-  { label: "Open source", to: "/open-source" },
-  { label: "Packages", to: "/packages" },
-  { label: "AI usage", to: "/ai" },
-  { label: "Blog", to: "/blog" },
-  { label: "About", to: "/about" },
-  { label: "Contact", to: "/contact" },
-] as const;
+const menuItems = [{ label: "Home", to: "/" }, ...navigationItems] as const;
 
-interface NavigationLinksProps {
-  readonly className: string;
-  readonly linkClassName: string;
-  readonly onNavigate?: () => void;
-}
-
-const NavigationLinks = ({
-  className,
-  linkClassName,
-  onNavigate,
-}: NavigationLinksProps) => (
-  <ul className={`m-0 list-none p-0 ${className}`}>
-    {navigationItems.map((item) => (
-      <li key={item.to}>
-        <Link
-          activeProps={{ className: "text-accent" }}
-          className={`block py-2 transition-colors hover:text-accent ${linkClassName}`}
-          onClick={onNavigate}
-          to={item.to}
-        >
-          {item.label}
-        </Link>
-      </li>
-    ))}
-  </ul>
-);
-
-/** Renders the site navigation and preference controls shared by every page.
- * @returns The page header.
- */
-export const SiteHeader = () => {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-
-  const closeMenu = () => {
-    setIsMenuOpen(false);
-  };
-
-  useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setIsMenuOpen(false);
-      }
-    };
-
-    document.addEventListener("keydown", closeOnEscape);
-
-    return () => {
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, []);
+const MobileMenu = () => {
+  const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <header className="relative z-20">
-      <div className="page-shell flex h-[70px] items-center justify-between gap-6 lg:h-[86px]">
-        <Link className="text-xl font-bold" onClick={closeMenu} to="/">
-          {profile.name}
-        </Link>
-        <nav aria-label="Main" className="hidden lg:block">
-          <NavigationLinks
-            className="flex items-center gap-6 xl:gap-8"
-            linkClassName="font-medium"
-          />
-        </nav>
-        <div className="flex items-center gap-1 lg:-mr-2 lg:gap-0">
-          <div className="hidden lg:block">
-            <VisitorActivity />
-          </div>
-          <SiteControls />
-          <button
-            aria-controls="mobile-navigation"
-            aria-expanded={isMenuOpen}
-            aria-label={isMenuOpen ? "Close menu" : "Open menu"}
-            className="-mr-2.5 grid size-10 place-items-center lg:hidden"
-            onClick={() => {
-              setIsMenuOpen((open) => !open);
-            }}
-            type="button"
-          >
-            {isMenuOpen ? (
-              <X aria-hidden="true" size={20} />
-            ) : (
-              <Menu aria-hidden="true" size={20} />
-            )}
-          </button>
+    <Dialog onOpenChange={setIsOpen} open={isOpen}>
+      <DialogTrigger
+        aria-label="Open menu"
+        className="icon-button -mr-2.5 lg:hidden"
+      >
+        <Menu aria-hidden="true" size={20} />
+      </DialogTrigger>
+      <DialogContent className="menu-sheet">
+        <div className="flex h-17 items-center justify-between">
+          <DialogTitle className="m-0 text-name font-semibold">
+            Menu
+          </DialogTitle>
+          <DialogClose aria-label="Close menu" className="icon-button -mr-2.5">
+            <X aria-hidden="true" size={20} />
+          </DialogClose>
         </div>
-      </div>
-      {isMenuOpen && (
-        <nav
-          aria-label="Main"
-          className="page-shell absolute inset-x-0 top-full min-h-[calc(100dvh-70px)] bg-page pt-2 pb-8 lg:hidden"
-          id="mobile-navigation"
-        >
-          <NavigationLinks
-            className="grid gap-1"
-            linkClassName="text-entry font-bold"
-            onNavigate={closeMenu}
-          />
-          <VisitorSummary className="mt-4 mb-0 text-muted" />
+        <nav aria-label="Main">
+          <ul className="m-0 grid list-none p-0 pt-2">
+            {menuItems.map((item) => (
+              <li key={item.to}>
+                <Link
+                  activeOptions={{ exact: item.to === "/" }}
+                  activeProps={{ className: "text-accent" }}
+                  className="block py-2 text-2xl font-semibold"
+                  onClick={() => {
+                    setIsOpen(false);
+                  }}
+                  to={item.to}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </nav>
-      )}
-    </header>
+        <VisitorSummary className="mt-6 mb-0 text-small text-muted" />
+      </DialogContent>
+    </Dialog>
   );
 };
+
+/** Renders the site navigation, search and preferences shared by every page.
+ * @returns The top bar, which becomes a side rail on large screens.
+ */
+export const SiteHeader = () => (
+  <header className="site-rail">
+    <Link
+      className="mr-auto flex items-center gap-2.5 text-name font-semibold lg:mr-0"
+      to="/"
+    >
+      <AvatarTile className="size-9 rounded-control" />
+      {profile.name}
+    </Link>
+    <CommandPalette />
+    <nav aria-label="Main" className="-mx-3 hidden lg:block">
+      <ul className="m-0 grid list-none gap-0.5 p-0">
+        {navigationItems.map((item) => (
+          <li key={item.to}>
+            <Link className="nav-link" to={item.to}>
+              {item.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <div className="flex items-center lg:mt-auto lg:-ml-2.5">
+      <SiteControls />
+      <div className="hidden lg:block">
+        <VisitorActivity />
+      </div>
+    </div>
+    <MobileMenu />
+  </header>
+);

@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
-import { ProjectFeature } from "@/features/projects/components/project-feature";
+import { ProjectRow } from "@/features/projects/components/project-row";
 import type { Project } from "@/features/projects/project";
 
 interface FeaturedProjectsProps {
@@ -15,19 +15,21 @@ export const FeaturedProjects = ({
   projects,
   total,
 }: FeaturedProjectsProps) => (
-  <section aria-labelledby="projects-title" className="grid gap-9 md:gap-14">
-    <h2 className="sr-only" id="projects-title">
-      Projects
-    </h2>
-    <ul className="m-0 grid list-none gap-9 p-0 md:gap-14">
+  <section aria-labelledby="projects-title" className="grid gap-3">
+    <div className="flex items-baseline justify-between gap-4">
+      <h2 className="m-0 text-section font-semibold" id="projects-title">
+        Projects
+      </h2>
+      <Link className="link-accent" to="/projects">
+        {total > 0 ? `See all ${total}` : "See all"}
+      </Link>
+    </div>
+    <ul className="m-0 grid list-none gap-1 p-0">
       {projects.map((project) => (
         <li key={project.name}>
-          <ProjectFeature project={project} />
+          <ProjectRow project={project} />
         </li>
       ))}
     </ul>
-    <Link className="link-accent text-lg md:text-intro" to="/projects">
-      {total > 0 ? `All ${total} projects` : "All projects"}
-    </Link>
   </section>
 );

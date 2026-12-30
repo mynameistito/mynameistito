@@ -24,38 +24,32 @@ const BlogIndexPage = () => {
   const views = Route.useLoaderData();
 
   return (
-    <main className="page-shell pb-18 md:pb-20">
+    <main className="grid gap-8 pt-4 lg:pt-0">
       <PageOpening
         description="Notes on projects, ideas, and things learned along the way."
         title="Blog"
       />
 
-      <ol className="m-0 grid list-none gap-14 p-0 md:gap-22">
+      <ol className="m-0 grid list-none gap-2 p-0">
         {blogPosts.map((post) => {
           const count = views[post.slug] ?? null;
 
           return (
             <li key={post.slug}>
-              <article className="grid gap-3 md:gap-4.5">
-                <h2 className="m-0 text-hero font-bold">
-                  <Link
-                    className="transition-colors hover:text-accent"
-                    params={{ slug: post.slug }}
-                    to="/blog/$slug"
-                  >
-                    {post.title}
-                  </Link>
-                </h2>
-                <p className="m-0 max-w-[720px] text-intro text-muted">
-                  {post.excerpt}
-                </p>
-                <p className="m-0 text-muted">
+              <Link
+                className="row gap-y-1.5"
+                params={{ slug: post.slug }}
+                to="/blog/$slug"
+              >
+                <h2 className="m-0 text-section font-semibold">{post.title}</h2>
+                <p className="m-0 max-w-prose text-muted">{post.excerpt}</p>
+                <p className="m-0 text-small text-muted">
                   <time dateTime={post.publishedAt}>
                     {formatPostDate(post.publishedAt)}
                   </time>
                   {count !== null && `, ${formatViews(count)}`}
                 </p>
-              </article>
+              </Link>
             </li>
           );
         })}

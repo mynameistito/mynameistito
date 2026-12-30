@@ -1,10 +1,10 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 
 const PrivacyPage = () => (
-  <main className="page-shell pt-8 pb-18 md:pt-24 md:pb-24">
-    <div className="split-row">
-      <h1 className="m-0 text-section font-bold">Privacy</h1>
-      <div className="grid max-w-[760px] gap-7 text-lg leading-article md:text-xl md:leading-article">
+  <main className="pt-4 lg:pt-0">
+    <div className="grid max-w-170 gap-6">
+      <h1 className="m-0 text-title font-semibold">Privacy</h1>
+      <div className="grid gap-5 text-name leading-article">
         <p className="m-0">
           This site uses Cloudflare Turnstile to verify site-wide visitor count
           requests, blog post view requests, and contact form submissions.

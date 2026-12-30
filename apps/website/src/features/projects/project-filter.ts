@@ -27,6 +27,17 @@ export const filterProjects = (
   );
 };
 
+/**
+ * Lists every language used by the supplied projects.
+ *
+ * @param projects - Projects already allowed in the directory.
+ * @returns Unique language names in alphabetical order.
+ */
+export const listLanguages = (projects: readonly Project[]) =>
+  [...new Set(projects.flatMap((project) => project.languages))].toSorted(
+    (left, right) => left.localeCompare(right)
+  );
+
 const otherLanguage = "Other";
 
 /** Projects sharing a primary language. */

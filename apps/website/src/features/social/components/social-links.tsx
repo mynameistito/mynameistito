@@ -1,6 +1,8 @@
-import { ArrowUpRight } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
-import type { FocusEvent, KeyboardEvent } from "react";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@ui-sdk/react/hover-card";
 
 import { profile } from "@/domain/profile";
 import { buildCalendar } from "@/features/ai-usage/analytics";
@@ -146,7 +148,6 @@ const XHoverCard = ({ data }: { readonly data: SocialProfileData["x"] }) => (
           @{data?.handle ?? profile.x}
         </span>
       </span>
-      <span className="social-hover-card-follow">Follow</span>
     </span>
     <span className="social-hover-card-bio">
       {data?.description ?? "👋 @KZG_AU | @gamehostbros"}
@@ -186,9 +187,6 @@ const TokscaleHoverCard = ({
         <strong>AI usage</strong>
         <span className="social-hover-card-detail">
           Usage data is updating. Open the dashboard for the latest snapshot.
-        </span>
-        <span className="social-hover-card-link">
-          View AI dashboard <ArrowUpRight aria-hidden="true" size={13} />
         </span>
       </span>
     );
@@ -231,9 +229,6 @@ const TokscaleHoverCard = ({
           </span>
         ))}
       </figure>
-      <span className="social-hover-card-link">
-        View AI dashboard <ArrowUpRight aria-hidden="true" size={13} />
-      </span>
     </>
   );
 };
@@ -262,167 +257,35 @@ const renderSocialPreview = (
  * @returns The social navigation.
  */
 export const SocialLinks = () => {
-  const [activeItem, setActiveItem] = useState<SocialItem | null>(null);
-
   const profileData = useSocialProfiles();
-  const [panelLeft, setPanelLeft] = useState<number | null>(null);
-  const linksRef = useRef<HTMLElement | null>(null);
-  const panelRef = useRef<HTMLAnchorElement | null>(null);
-  const triggerRef = useRef<HTMLAnchorElement | null>(null);
-  const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const touchActivationRef = useRef(false);
-  const touchWasOpenRef = useRef(false);
-
-  useLayoutEffect(() => {
-    let observer: ResizeObserver | undefined;
-
-    if (
-      activeItem === null ||
-      !linksRef.current ||
-      !panelRef.current ||
-      !triggerRef.current
-    ) {
-      setPanelLeft(null);
-    } else {
-      const updatePanelPosition = () => {
-        const panel = panelRef.current;
-        const trigger = triggerRef.current;
-        const dock = linksRef.current;
-
-        if (!panel || !trigger || !dock) {
-          return;
-        }
-
-        const panelWidth = panel.getBoundingClientRect().width;
-
-        const triggerCenter =
-          trigger.getBoundingClientRect().left + trigger.offsetWidth / 2;
-
-        const minCenter = panelWidth / 2 + 12;
-        const maxCenter = window.innerWidth - minCenter;
-
-        const viewportCenter = Math.max(
-          minCenter,
-          Math.min(triggerCenter, maxCenter)
-        );
-
-        const position = viewportCenter - dock.getBoundingClientRect().left;
-        panel.style.setProperty("--panel-left", `${position}px`);
-        setPanelLeft(position);
-      };
-
-      updatePanelPosition();
-      observer = new ResizeObserver(updatePanelPosition);
-      observer.observe(document.documentElement);
-      observer.observe(linksRef.current);
-      observer.observe(panelRef.current);
-      observer.observe(triggerRef.current);
-    }
-
-    return () => observer?.disconnect();
-  }, [activeItem]);
-
-  const cancelPendingClose = () => {
-    if (closeTimeoutRef.current) {
-      clearTimeout(closeTimeoutRef.current);
-      closeTimeoutRef.current = null;
-    }
-  };
-
-  const closePreview = () => {
-    cancelPendingClose();
-    setActiveItem(null);
-  };
-
-  const handleBlur = (event: FocusEvent<HTMLElement>) => {
-    if (
-      !(event.relatedTarget instanceof Node) ||
-      linksRef.current?.contains(event.relatedTarget) !== true
-    ) {
-      closePreview();
-    }
-  };
-
-  const handleEscape = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key === "Escape") {
-      closePreview();
-    }
-  };
-
-  const handlePointerLeave = (pointerType: string) => {
-    if (pointerType === "mouse") {
-      closeTimeoutRef.current = setTimeout(closePreview, 140);
-    }
-  };
 
   return (
-    <nav
-      aria-label="Social"
-      className="relative z-10 flex gap-5 lg:gap-8"
-      ref={linksRef}
-    >
-      {socialItems.map((item) => (
-        <a
-          className="transition-colors hover:text-text"
-          href={item.href}
-          key={item.label}
-          onBlur={handleBlur}
-          onClick={(event) => {
-            if (touchActivationRef.current && !touchWasOpenRef.current) {
-              event.preventDefault();
-              setActiveItem(item);
-              triggerRef.current = event.currentTarget;
-            }
+    <nav aria-label="Social" className="flex gap-5">
+      {socialItems.map((item) => {
+        const isExternal = !item.href.startsWith("/");
 
-            touchActivationRef.current = false;
-            touchWasOpenRef.current = false;
-          }}
-          onFocus={(event) => {
-            setActiveItem(item);
-            triggerRef.current = event.currentTarget;
-          }}
-          onKeyDown={handleEscape}
-          onPointerDown={(event) => {
-            touchActivationRef.current = event.pointerType === "touch";
-            touchWasOpenRef.current = activeItem?.label === item.label;
-          }}
-          onPointerEnter={(event) => {
-            cancelPendingClose();
-
-            if (event.pointerType === "mouse") {
-              setActiveItem(item);
-              triggerRef.current = event.currentTarget;
-            }
-          }}
-          onPointerLeave={(event) => {
-            handlePointerLeave(event.pointerType);
-          }}
-          rel={item.href.startsWith("/") ? undefined : "noreferrer"}
-          target={item.href.startsWith("/") ? undefined : "_blank"}
-        >
-          {item.label}
-        </a>
-      ))}
-      {activeItem && (
-        <a
-          aria-hidden={panelLeft === null}
-          className="social-hover-card"
-          data-platform={activeItem.label.toLowerCase()}
-          href={activeItem.href}
-          onBlur={handleBlur}
-          onKeyDown={handleEscape}
-          onPointerEnter={cancelPendingClose}
-          onPointerLeave={(event) => {
-            handlePointerLeave(event.pointerType);
-          }}
-          ref={panelRef}
-          rel={activeItem.href.startsWith("/") ? undefined : "noreferrer"}
-          tabIndex={panelLeft === null ? -1 : 0}
-          target={activeItem.href.startsWith("/") ? undefined : "_blank"}
-        >
-          {renderSocialPreview(activeItem, profileData)}
-        </a>
-      )}
+        return (
+          <HoverCard closeDelay={150} delay={200} key={item.label}>
+            <HoverCardTrigger
+              className="transition-colors hover:text-text data-open:text-text"
+              href={item.href}
+              rel={isExternal ? "noreferrer" : undefined}
+              target={isExternal ? "_blank" : undefined}
+            >
+              {item.label}
+            </HoverCardTrigger>
+            <HoverCardContent
+              className="popup social-hover-card"
+              collisionPadding={12}
+              data-platform={item.label.toLowerCase()}
+              side="top"
+              sideOffset={12}
+            >
+              {renderSocialPreview(item, profileData)}
+            </HoverCardContent>
+          </HoverCard>
+        );
+      })}
     </nav>
   );
 };

@@ -1,0 +1,10 @@
+/** Pages listed in the site navigation and the search palette. */
+export const navigationItems = [
+  { label: "Projects", to: "/projects" },
+  { label: "Open source", to: "/open-source" },
+  { label: "Packages", to: "/packages" },
+  { label: "AI usage", to: "/ai" },
+  { label: "Blog", to: "/blog" },
+  { label: "About", to: "/about" },
+  { label: "Contact", to: "/contact" },
+] as const;

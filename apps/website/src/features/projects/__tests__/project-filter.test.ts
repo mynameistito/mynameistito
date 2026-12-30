@@ -4,6 +4,7 @@ import type { Project } from "@/features/projects/project";
 import {
   filterProjects,
   groupByLanguage,
+  listLanguages,
 } from "@/features/projects/project-filter";
 
 const defaults = {
@@ -36,6 +37,14 @@ const projects: readonly Project[] = [
 ];
 
 describe("project filters", () => {
+  it("lists each language once in alphabetical order", () => {
+    expect(listLanguages(projects)).toStrictEqual([
+      "JavaScript",
+      "Rust",
+      "TypeScript",
+    ]);
+  });
+
   it("returns all projects in their original order without filters", () => {
     expect(filterProjects(projects, "")).toStrictEqual(projects);
   });
