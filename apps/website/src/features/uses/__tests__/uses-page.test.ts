@@ -14,15 +14,10 @@ describe("uses page", () => {
       expect(markup).toContain(`id="${id}"`);
       expect(markup).toContain(title);
 
-      for (const { name } of items) {
-        expect(markup).toContain(name);
+      for (const { name, href } of items) {
+        expect(href).toMatch(/^https:\/\//u);
+        expect(markup).toContain(`href="${href}">${name}</a>`);
       }
-    }
-
-    for (const href of usesSections.flatMap(({ items }) =>
-      items.flatMap((item) => (item.href === undefined ? [] : [item.href]))
-    )) {
-      expect(markup).toContain(`href="${href}"`);
     }
 
     expect(markup).toContain('href="/ai"');

@@ -44,13 +44,9 @@ export const UsesPage = () => (
                 key={name}
               >
                 <dt className="font-medium">
-                  {href === undefined ? (
-                    name
-                  ) : (
-                    <a className="link-accent" href={href}>
-                      {name}
-                    </a>
-                  )}
+                  <a className="link-accent" href={href}>
+                    {name}
+                  </a>
                 </dt>
                 <dd className="m-0 text-small text-muted">{detail}</dd>
               </div>
