@@ -13,6 +13,7 @@ const publicPaths = [
   "/packages",
   "/privacy",
   "/projects",
+  "/uses",
 ];
 
 const escapeXml = (value: string) =>

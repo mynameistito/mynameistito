@@ -4,6 +4,7 @@ export const navigationItems = [
   { label: "Open source", to: "/open-source" },
   { label: "Packages", to: "/packages" },
   { label: "AI usage", to: "/ai" },
+  { label: "Uses", to: "/uses" },
   { label: "Blog", to: "/blog" },
   { label: "About", to: "/about" },
   { label: "Contact", to: "/contact" },

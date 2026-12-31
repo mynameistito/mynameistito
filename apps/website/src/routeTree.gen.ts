@@ -25,6 +25,7 @@ import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SkyRouteImport } from './routes/sky'
+import { Route as UsesRouteImport } from './routes/uses'
 import { Route as DotwellKnownAtprotoDidRouteImport } from './routes/[.]well-known.atproto-did'
 import { Route as DotwellKnownHostMetaRouteImport } from './routes/[.]well-known.host-meta'
 import { Route as DotwellKnownHostMetaDotjsonRouteImport } from './routes/[.]well-known.host-meta[.]json'
@@ -119,6 +120,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const SkyRoute = SkyRouteImport.update({
   id: '/sky',
   path: '/sky',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UsesRoute = UsesRouteImport.update({
+  id: '/uses',
+  path: '/uses',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DotwellKnownAtprotoDidRoute = DotwellKnownAtprotoDidRouteImport.update({
@@ -217,6 +223,7 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sky': typeof SkyRoute
+  '/uses': typeof UsesRoute
   '/.well-known/atproto-did': typeof DotwellKnownAtprotoDidRoute
   '/.well-known/host-meta': typeof DotwellKnownHostMetaRoute
   '/.well-known/host-meta.json': typeof DotwellKnownHostMetaDotjsonRoute
@@ -249,6 +256,7 @@ export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sky': typeof SkyRoute
+  '/uses': typeof UsesRoute
   '/.well-known/atproto-did': typeof DotwellKnownAtprotoDidRoute
   '/.well-known/host-meta': typeof DotwellKnownHostMetaRoute
   '/.well-known/host-meta.json': typeof DotwellKnownHostMetaDotjsonRoute
@@ -283,6 +291,7 @@ export interface FileRoutesById {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sky': typeof SkyRoute
+  '/uses': typeof UsesRoute
   '/.well-known/atproto-did': typeof DotwellKnownAtprotoDidRoute
   '/.well-known/host-meta': typeof DotwellKnownHostMetaRoute
   '/.well-known/host-meta.json': typeof DotwellKnownHostMetaDotjsonRoute
@@ -318,6 +327,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/sky'
+    | '/uses'
     | '/.well-known/atproto-did'
     | '/.well-known/host-meta'
     | '/.well-known/host-meta.json'
@@ -350,6 +360,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/sky'
+    | '/uses'
     | '/.well-known/atproto-did'
     | '/.well-known/host-meta'
     | '/.well-known/host-meta.json'
@@ -383,6 +394,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/sky'
+    | '/uses'
     | '/.well-known/atproto-did'
     | '/.well-known/host-meta'
     | '/.well-known/host-meta.json'
@@ -417,6 +429,7 @@ export interface RootRouteChildren {
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SkyRoute: typeof SkyRoute
+  UsesRoute: typeof UsesRoute
   DotwellKnownAtprotoDidRoute: typeof DotwellKnownAtprotoDidRoute
   DotwellKnownHostMetaRoute: typeof DotwellKnownHostMetaRoute
   DotwellKnownHostMetaDotjsonRoute: typeof DotwellKnownHostMetaDotjsonRoute
@@ -544,6 +557,13 @@ declare module '@tanstack/react-router' {
       path: '/sky'
       fullPath: '/sky'
       preLoaderRoute: typeof SkyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/uses': {
+      id: '/uses'
+      path: '/uses'
+      fullPath: '/uses'
+      preLoaderRoute: typeof UsesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/atproto-did': {
@@ -685,6 +705,7 @@ const rootRouteChildren: RootRouteChildren = {
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SkyRoute: SkyRoute,
+  UsesRoute: UsesRoute,
   DotwellKnownAtprotoDidRoute: DotwellKnownAtprotoDidRoute,
   DotwellKnownHostMetaRoute: DotwellKnownHostMetaRoute,
   DotwellKnownHostMetaDotjsonRoute: DotwellKnownHostMetaDotjsonRoute,
