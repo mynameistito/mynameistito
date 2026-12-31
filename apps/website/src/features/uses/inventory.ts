@@ -32,9 +32,9 @@ export const usesSections: readonly UsesSection[] = [
         href: "https://www.gigabyte.com/Motherboard/B850M-FORCE-WIFI6E",
       },
       {
-        name: "32 GB DDR5",
-        detail: "5600 MT/s memory (DDR5 overview)",
-        href: "https://www.kingston.com/en/blog/pc-performance/ddr5-overview",
+        name: "Kingston FURY Beast DDR5",
+        detail: "32 GB (2 × 16 GB), 5600 MT/s CL36 — KF556C36BBE-16",
+        href: "https://www.kingston.com/datasheets/KF556C36BBE-16.pdf",
       },
       {
         name: "NZXT T120",
