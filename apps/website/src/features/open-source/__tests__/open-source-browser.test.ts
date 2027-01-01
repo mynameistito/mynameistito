@@ -31,16 +31,29 @@ const render = (repositories: readonly ContributionRepository[]) =>
   renderToStaticMarkup(createElement(OpenSourceBrowser, { repositories }));
 
 describe("open source browser", () => {
-  it("counts pull requests by state across every repository", () => {
+  it("counts only open and merged pull requests across repositories", () => {
     const html = render([
-      createRepository("pinned", true, ["Open", "Merged", "Merged"]),
-      createRepository("other", false, ["Closed"]),
+      createRepository("pinned", true, ["Open", "Closed", "Merged"]),
+      createRepository("other", false, ["Merged", "Closed"]),
     ]);
 
     const text = html.replaceAll(/<[^<>]*>/gu, "");
 
-    expect(text).toMatch(/All4Open1Merged2Closed1/u);
-    expect(text).toContain("4 of 4 pull requests");
+    expect(text).toContain("All3Open1Merged2");
+    expect(text).toContain("3 of 3 pull requests");
+    expect(text).not.toContain("Closed");
+  });
+
+  it("hides closed pull requests and repositories with no remaining results", () => {
+    const html = render([
+      createRepository("pinned", true, ["Open", "Closed", "Merged"]),
+      createRepository("archived", false, ["Closed"]),
+    ]);
+
+    expect(html).toContain("pinned change 1");
+    expect(html).toContain("pinned change 3");
+    expect(html).not.toContain("pinned change 2");
+    expect(html).not.toContain("example/archived");
   });
 
   it("shortens long featured lists and keeps other repositories closed", () => {
