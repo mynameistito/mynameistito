@@ -2,7 +2,17 @@ import { profile } from "@/domain/profile";
 
 type Role = (typeof profile.experience)[number];
 
-const RoleLogo = ({ role }: { readonly role: Role }) => {
+/** Displays a company mark with the correct background for the active theme.
+ * @param props - The role and logo size.
+ * @returns The themed logo.
+ */
+export const RoleLogo = ({
+  role,
+  size = "regular",
+}: {
+  readonly role: Role;
+  readonly size?: "regular" | "small";
+}) => {
   const logos =
     role.logoLight === role.logo
       ? [{ className: "", src: role.logo }]
@@ -12,13 +22,13 @@ const RoleLogo = ({ role }: { readonly role: Role }) => {
         ];
 
   return (
-    <div
-      className={`experience-logo-container experience-logo-container--${role.logoBackground} grid size-12 flex-none place-items-center rounded-control`}
+    <span
+      className={`experience-logo-container experience-logo-container--${role.logoBackground} grid flex-none place-items-center ${size === "small" ? "size-8 rounded-lg" : "size-12 rounded-control"}`}
     >
       {logos.map((logo) => (
         <img
           alt=""
-          className={`size-7.5 object-contain ${logo.className}`}
+          className={`size-5/8 object-contain ${logo.className}`}
           height="30"
           key={logo.src}
           loading="lazy"
@@ -26,7 +36,7 @@ const RoleLogo = ({ role }: { readonly role: Role }) => {
           width="30"
         />
       ))}
-    </div>
+    </span>
   );
 };
 

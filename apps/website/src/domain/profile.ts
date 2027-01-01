@@ -16,6 +16,7 @@ export const profile = {
   experience: [
     {
       company: "KZG",
+      linkDetail: "Game servers",
       title: "Management",
       period: "2016 - Present",
       logo: "/assets/logos/kzg.svg",
@@ -26,6 +27,7 @@ export const profile = {
     },
     {
       company: "Game Host Bros",
+      linkDetail: "Game server hosting",
       title: "Co-Founder",
       period: "2023 - Present",
       logo: "/assets/logos/gamehostbros.svg",
