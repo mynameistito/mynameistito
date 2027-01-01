@@ -3,6 +3,7 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@ui-sdk/react/hover-card";
+import { useContext } from "react";
 
 import { profile } from "@/domain/profile";
 import { buildCalendar } from "@/features/ai-usage/analytics";
@@ -15,7 +16,7 @@ import type { SocialProfileData } from "@/features/social/profiles";
 import {
   fallbackGitHubContributionCount,
   fallbackXProfileStats,
-  useSocialProfiles,
+  SocialProfilesContext,
 } from "@/features/social/use-social-profiles";
 
 const socialItems = [
@@ -263,7 +264,7 @@ const renderSocialPreview = (
  * @returns The social navigation.
  */
 export const SocialLinks = () => {
-  const profileData = useSocialProfiles();
+  const profileData = useContext(SocialProfilesContext);
 
   return (
     <nav aria-label="Social" className="-ml-2.5 flex">

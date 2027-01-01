@@ -35,12 +35,7 @@ interface SearchIndex {
   readonly projects: readonly Project[];
 }
 
-const pages = [
-  { label: "Home", to: "/" },
-  ...navigationItems,
-  { label: "All links", to: "/links" },
-  { label: "Privacy", to: "/privacy" },
-] as const;
+const pages = [{ label: "Home", to: "/" }, ...navigationItems] as const;
 
 // A failed source should not hide results from the others.
 const searchIndex = Effect.all(

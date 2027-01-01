@@ -1,9 +1,14 @@
 import { Effect } from "effect";
 import { catch as catchEffect } from "effect/Effect";
-import { useEffect, useState } from "react";
+import { createContext, useEffect, useState } from "react";
 
 import type { SocialProfileData } from "@/features/social/profiles";
 import { getSocialProfiles } from "@/server/functions/social-profiles";
+
+/** Shares a single profile request between the footer and the Links page. */
+export const SocialProfilesContext = createContext<SocialProfileData | null>(
+  null
+);
 
 // Public profile snapshots collected on 2026-10-13; refresh these with the graph data.
 /** GitHub contributions shown until live profile data loads. */

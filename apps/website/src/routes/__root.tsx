@@ -1,14 +1,13 @@
-import {
-  HeadContent,
-  Scripts,
-  createRootRoute,
-  useRouterState,
-} from "@tanstack/react-router";
+import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
 
 import { NotFoundPage } from "@/components/not-found-page";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { socialMeta } from "@/features/social/meta";
+import {
+  SocialProfilesContext,
+  useSocialProfiles,
+} from "@/features/social/use-social-profiles";
 import { VisitorTracker } from "@/features/visitors/components/tracker";
 
 import appCss from "@/styles.css?url";
@@ -22,11 +21,7 @@ if (import.meta.env.DEV && typeof window !== "undefined") {
 }
 
 const RootDocument = ({ children }: { children: React.ReactNode }) => {
-  const pathname = useRouterState({
-    select: (state) => state.location.pathname,
-  });
-
-  const isLinkHub = pathname === "/links";
+  const profiles = useSocialProfiles();
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -35,15 +30,13 @@ const RootDocument = ({ children }: { children: React.ReactNode }) => {
       </head>
       <body className="flex min-h-dvh flex-col bg-page font-sans text-text antialiased">
         <VisitorTracker>
-          {isLinkHub ? (
-            children
-          ) : (
+          <SocialProfilesContext value={profiles}>
             <div className="mx-auto flex w-full max-w-310 flex-1 flex-col px-(--page-gutter) lg:grid lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-x-14">
               <SiteHeader />
               <div className="site-content">{children}</div>
               <SiteFooter />
             </div>
-          )}
+          </SocialProfilesContext>
         </VisitorTracker>
         <Scripts />
       </body>

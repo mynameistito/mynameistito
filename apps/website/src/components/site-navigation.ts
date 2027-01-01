@@ -7,5 +7,7 @@ export const navigationItems = [
   { label: "Uses", to: "/uses" },
   { label: "Blog", to: "/blog" },
   { label: "About", to: "/about" },
+  { label: "Links", to: "/links" },
   { label: "Contact", to: "/contact" },
+  { label: "Privacy", to: "/privacy" },
 ] as const;

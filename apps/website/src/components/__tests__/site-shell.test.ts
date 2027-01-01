@@ -6,14 +6,19 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { navigationItems } from "@/components/site-navigation";
 
-const paths = [
-  "/",
-  "/links",
-  "/privacy",
-  ...navigationItems.map(({ to }) => to),
-];
+const paths = ["/", ...navigationItems.map(({ to }) => to)];
 
 describe("site shell", () => {
+  it("lists Links and Privacy in the main navigation only", async () => {
+    const header = await renderWithRouter(createElement(SiteHeader), paths);
+    const footer = await renderWithRouter(createElement(SiteFooter), paths);
+
+    expect(header).toMatch(/href="\/links"[^>]*>Links<\/a>/u);
+    expect(header).toMatch(/href="\/privacy"[^>]*>Privacy<\/a>/u);
+    expect(footer).not.toContain('href="/links"');
+    expect(footer).not.toContain('href="/privacy"');
+  });
+
   it("links to every page and names the icon-only controls", async () => {
     const html = await renderWithRouter(createElement(SiteHeader), paths);
 
