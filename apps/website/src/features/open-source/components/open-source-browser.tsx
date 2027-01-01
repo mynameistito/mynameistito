@@ -29,8 +29,13 @@ interface OpenSourceBrowserProps {
   readonly repositories: readonly ContributionRepository[];
 }
 
-const pullRequestStates = ["All", "Open", "Merged", "Closed"] as const;
+const pullRequestStates = ["All", "Open", "Merged"] as const;
 const collapsedPullRequestCount = 5;
+
+type StateFilter = (typeof pullRequestStates)[number];
+
+const matchesState = (state: PullRequestState, filter: StateFilter) =>
+  filter === "All" ? state !== "Closed" : state === filter;
 
 const pullRequestStatus = {
   Open: { Icon: GitPullRequest, color: "text-pr-open" },
@@ -181,8 +186,7 @@ const OtherRepository = ({
 export const OpenSourceBrowser = ({ repositories }: OpenSourceBrowserProps) => {
   const [query, setQuery] = useState("");
 
-  const [stateFilter, setStateFilter] =
-    useState<(typeof pullRequestStates)[number]>("All");
+  const [stateFilter, setStateFilter] = useState<StateFilter>("All");
 
   const normalizedQuery = query.trim().toLowerCase();
   const isSearching = normalizedQuery.length > 0;
@@ -191,16 +195,13 @@ export const OpenSourceBrowser = ({ repositories }: OpenSourceBrowserProps) => {
     () =>
       repositories.flatMap((repository) => {
         const pullRequests = repository.pullRequests.filter((pullRequest) => {
-          const matchesState =
-            stateFilter === "All" || pullRequest.state === stateFilter;
-
           const matchesQuery =
             !normalizedQuery ||
             `${repository.name} ${repository.repo} ${pullRequest.title} ${pullRequest.number}`
               .toLowerCase()
               .includes(normalizedQuery);
 
-          return matchesState && matchesQuery;
+          return matchesState(pullRequest.state, stateFilter) && matchesQuery;
         });
 
         return pullRequests.length > 0 ? [{ ...repository, pullRequests }] : [];
@@ -213,12 +214,12 @@ export const OpenSourceBrowser = ({ repositories }: OpenSourceBrowserProps) => {
     0
   );
 
-  const stateCount = (state: (typeof pullRequestStates)[number]) =>
+  const stateCount = (filter: StateFilter) =>
     repositories.reduce(
       (total, repository) =>
         total +
-        repository.pullRequests.filter(
-          (pullRequest) => state === "All" || pullRequest.state === state
+        repository.pullRequests.filter(({ state }) =>
+          matchesState(state, filter)
         ).length,
       0
     );
