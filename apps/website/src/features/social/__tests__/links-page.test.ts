@@ -1,10 +1,10 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { assert, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
+import { LinksPage } from "@/features/social/components/links-page";
 import type { SocialProfileData } from "@/features/social/profiles";
 import { SocialProfilesContext } from "@/features/social/use-social-profiles";
-import { Route } from "@/routes/links";
 
 const profiles: SocialProfileData = {
   github: {
@@ -33,14 +33,11 @@ const profiles: SocialProfileData = {
 
 describe("Links page", () => {
   it("shows the GitHub contribution total and X follow counts without extra copy", () => {
-    const Page = Route.options.component;
-    assert.isDefined(Page);
-
     const html = renderToStaticMarkup(
       createElement(
         SocialProfilesContext,
         { value: profiles },
-        createElement(Page)
+        createElement(LinksPage)
       )
     );
 
