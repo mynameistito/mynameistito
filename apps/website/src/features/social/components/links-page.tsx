@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, PenLine } from "lucide-react";
 import { useContext } from "react";
 
@@ -15,6 +16,9 @@ import {
   fallbackXProfileStats,
   SocialProfilesContext,
 } from "@/features/social/use-social-profiles";
+
+const linkClassName =
+  "group grid min-h-19 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 rounded-2xl bg-surface px-4 py-3.5 transition-colors hover:bg-line sm:gap-x-4";
 
 /** Renders the profile links and their latest public counts.
  * @returns The Links page.
@@ -45,7 +49,7 @@ export const LinksPage = () => {
       label: "Writing",
       icon: <PenLine aria-hidden="true" />,
       detail: "Notes and longer-form writing",
-      href: "/blog",
+      to: "/blog",
     },
     {
       label: "Discord",
@@ -65,24 +69,17 @@ export const LinksPage = () => {
       detail: role.linkDetail,
       href: role.href,
     })),
-  ];
+  ] as const;
 
   return (
     <main className="grid max-w-2xl gap-8 pt-4 lg:pt-0">
       <PageOpening title="Links" description="Find me around the web." />
       <nav aria-label="Tito's links" className="grid gap-2">
         {links.map((link) => {
-          const isExternal = !link.href.startsWith("/");
-          const Arrow = isExternal ? ArrowUpRight : ArrowRight;
+          const Arrow = "to" in link ? ArrowRight : ArrowUpRight;
 
-          return (
-            <a
-              className="group grid min-h-19 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 rounded-2xl bg-surface px-4 py-3.5 transition-colors hover:bg-line sm:gap-x-4"
-              href={link.href}
-              key={link.label}
-              rel={isExternal ? "noreferrer" : undefined}
-              target={isExternal ? "_blank" : undefined}
-            >
+          const content = (
+            <>
               <span className="grid size-8 place-items-center [&>svg]:size-5.5">
                 {link.icon}
               </span>
@@ -99,9 +96,23 @@ export const LinksPage = () => {
                 className="text-muted transition-colors group-hover:text-text"
                 size={20}
               />
-              {isExternal && (
-                <span className="sr-only">Opens in a new tab</span>
-              )}
+            </>
+          );
+
+          return "to" in link ? (
+            <Link className={linkClassName} key={link.label} to={link.to}>
+              {content}
+            </Link>
+          ) : (
+            <a
+              className={linkClassName}
+              href={link.href}
+              key={link.label}
+              rel="noreferrer"
+              target="_blank"
+            >
+              {content}
+              <span className="sr-only">Opens in a new tab</span>
             </a>
           );
         })}
