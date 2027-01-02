@@ -127,7 +127,7 @@ const SearchItemSchema = Schema.Struct({
 
 const SearchResponseSchema = Schema.Struct({
   total_count: Schema.Int,
-  incomplete_results: Schema.optional(Schema.Boolean),
+  incomplete_results: Schema.Boolean,
   items: Schema.Array(SearchItemSchema),
 });
 
@@ -377,7 +377,7 @@ export class GitHub extends Context.Service<
             ),
             // An incomplete page's total cannot be trusted, even to partition.
             Effect.filterOrFail(
-              (result) => result.incomplete_results !== true,
+              (result) => !result.incomplete_results,
               () => searchError("GitHub returned incomplete search results.")
             )
           );

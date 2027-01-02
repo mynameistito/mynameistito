@@ -42,7 +42,11 @@ const searchPullRequests = async (token?: Redacted.Redacted) => {
     return Effect.succeed(
       HttpClientResponse.fromWeb(
         request,
-        Response.json({ total_count: 0, items: [] })
+        Response.json({
+          total_count: 0,
+          incomplete_results: false,
+          items: [],
+        })
       )
     );
   });
@@ -381,14 +385,20 @@ const searchWith = (
   }).pipe(Effect.provide(githubLayer));
 };
 
+const completePage = (
+  total: number,
+  items: readonly ReturnType<typeof searchItem>[]
+): SearchPageFixture => ({
+  total_count: total,
+  incomplete_results: false,
+  items,
+});
+
 const pageOf = (
   items: readonly ReturnType<typeof searchItem>[],
   page: number
-): SearchPageFixture => ({
-  total_count: items.length,
-  incomplete_results: false,
-  items: items.slice((page - 1) * 100, page * 100),
-});
+): SearchPageFixture =>
+  completePage(items.length, items.slice((page - 1) * 100, page * 100));
 
 // A result set too large for one query, which the adapter splits by date.
 const partitionedSearch = (
@@ -401,7 +411,7 @@ const partitionedSearch = (
 
   const search = searchWith((query, page) => {
     if (!query.includes("created:") || query.endsWith(fullRange)) {
-      return { total_count: rootTotal, items: [] };
+      return completePage(rootTotal, []);
     }
 
     queries.add(query);
@@ -424,50 +434,63 @@ describe("GitHub pull request search completeness", () => {
   it.each<{
     readonly scenario: string;
     readonly pages: readonly SearchPageFixture[];
+    readonly reason: string;
   }>([
+    {
+      scenario: "a page without the completeness flag",
+      pages: [{ total_count: 1, items: searchItems(1, 1) }],
+      reason: "incomplete_results",
+    },
     {
       scenario: "an incomplete first page",
       pages: [
         { total_count: 1, incomplete_results: true, items: searchItems(1, 1) },
       ],
+      reason: "incomplete search results",
     },
     {
       scenario: "an incomplete later page",
       pages: [
-        { total_count: 101, items: searchItems(1, 100) },
+        completePage(101, searchItems(1, 100)),
         {
           total_count: 101,
           incomplete_results: true,
           items: searchItems(101, 1),
         },
       ],
+      reason: "incomplete search results",
     },
     {
       scenario: "a short page",
-      pages: [{ total_count: 2, items: searchItems(1, 1) }],
+      pages: [completePage(2, searchItems(1, 1))],
+      reason: "returned 1 rows with 1 distinct",
     },
     {
       scenario: "a duplicate pull request",
-      pages: [{ total_count: 2, items: [searchItem(1), searchItem(1)] }],
+      pages: [completePage(2, [searchItem(1), searchItem(1)])],
+      reason: "returned 2 rows with 1 distinct",
     },
     {
       scenario: "an extra duplicate row",
-      pages: [{ total_count: 1, items: [searchItem(1), searchItem(1)] }],
+      pages: [completePage(1, [searchItem(1), searchItem(1)])],
+      reason: "returned 2 rows with 1 distinct",
     },
     {
       scenario: "a total that changes between pages",
       pages: [
-        { total_count: 101, items: searchItems(1, 100) },
-        { total_count: 102, items: searchItems(101, 1) },
+        completePage(101, searchItems(1, 100)),
+        completePage(102, searchItems(101, 1)),
       ],
+      reason: "changed between pages",
     },
-  ])("rejects $scenario", async ({ pages }) => {
+  ])("rejects $scenario", async ({ pages, reason }) => {
     const error = await Effect.runPromise(
       searchWith((_query, page) => pages[page - 1]).pipe(Effect.flip)
     );
 
     expect(error).toBeInstanceOf(GitHubRequestError);
     expect(error.operation).toBe("searchPullRequests");
+    expect(String(error.cause)).toContain(reason);
   });
 
   describe("split by date", () => {
@@ -522,7 +545,7 @@ describe("GitHub pull request search completeness", () => {
 
   it("fails when a single day exceeds the search limit", async () => {
     const error = await Effect.runPromise(
-      searchWith(() => ({ total_count: 1001, items: [] })).pipe(Effect.flip)
+      searchWith(() => completePage(1001, [])).pipe(Effect.flip)
     );
 
     expect(error.cause).toMatchObject({
