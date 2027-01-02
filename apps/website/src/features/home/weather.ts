@@ -70,17 +70,24 @@ const readStored = Effect.fn("readStoredWeather")(
   Effect.orElseSucceed(() => null)
 );
 
-/** Loads Hamilton's weather, asking Open-Meteo at most every 15 minutes.
+/** Loads Hamilton's weather and refreshes the shared reading when due.
+ * @param bindings - Application bindings, defaulting to the current runtime.
+ * @param options - The scheduled tick, when called by the Worker cron.
  * @returns The latest weather, an older reading if the request fails, or `null`.
  */
 export const loadWeather = Effect.fn("loadWeather")(function* loadWeather(
-  bindings?: AppEnv
+  bindings?: AppEnv,
+  options?: { readonly scheduledTime: number }
 ) {
   const env = bindings ?? (yield* getAppEnv());
   const stored = yield* readStored(env);
   const now = (yield* DateTime.now).epochMilliseconds;
 
-  if (stored !== null && now - stored.checkedAt < refreshIntervalMs) {
+  if (
+    stored !== null &&
+    now - stored.checkedAt < refreshIntervalMs &&
+    (options === undefined || stored.checkedAt >= options.scheduledTime)
+  ) {
     return stored.weather;
   }
 
