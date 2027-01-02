@@ -24,7 +24,8 @@ const storedWeather = (ageMs: number) => ({
 
 const load = async (
   stored: string | null,
-  conditions: CurrentConditions | null
+  conditions: CurrentConditions | null,
+  options?: { readonly scheduledTime: number }
 ) => {
   const values = new Map<string, string>(
     stored === null ? [] : [[key, stored]]
@@ -54,7 +55,7 @@ const load = async (
 
   const weather = await Effect.runPromise(
     TestClock.setTime(now).pipe(
-      Effect.andThen(loadWeather(env)),
+      Effect.andThen(loadWeather(env, options)),
       Effect.provideService(OpenMeteo, openMeteo),
       Effect.provide(TestClock.layer())
     )
@@ -86,6 +87,29 @@ describe("Hamilton's weather", () => {
 
     expect(result.weather).toStrictEqual(stored.weather);
     expect(result.requests).toBe(0);
+  });
+
+  it("refreshes when the previous tick ran after the next one was due", async () => {
+    const previousTick = now - 15 * minuteMs - 1000;
+
+    const previous = await load(
+      null,
+      { ...rainy, weatherCode: 0 },
+      {
+        scheduledTime: previousTick,
+      }
+    );
+
+    const options = { scheduledTime: previousTick + 15 * minuteMs };
+    const refreshed = await load(previous.saved ?? null, rainy, options);
+
+    expect(refreshed.requests).toBe(1);
+    expect(refreshed.weather).toMatchObject({ condition: "rain" });
+
+    const repeated = await load(refreshed.saved ?? null, rainy, options);
+
+    expect(repeated.requests).toBe(0);
+    expect(repeated.weather).toStrictEqual(refreshed.weather);
   });
 
   it.each([

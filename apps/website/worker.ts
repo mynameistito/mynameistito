@@ -1,6 +1,10 @@
+import { Effect } from "effect";
 import server from "virtual:tanstack-start-server-entry";
 
+import { createAppEnv } from "./src/env";
 import type { RuntimeBindings } from "./src/env";
+import { loadWeather } from "./src/features/home/weather";
+import { OpenMeteo } from "./src/integrations/open-meteo/client";
 import { startPeriodicRefreshes } from "./src/workflows/scheduled-refresh";
 
 export { VisitorCounter } from "./src/features/visitors/counter";
@@ -13,7 +17,7 @@ export { PackagesRefreshWorkflow } from "./src/workflows/packages-refresh";
 
 export { TokscaleRefreshWorkflow } from "./src/workflows/tokscale-refresh";
 
-/** Starts the durable contributions refresh on the configured Cron Trigger.
+/** Runs the refresh assigned to the Cloudflare Cron Trigger.
  * @param controller - The scheduled event containing its stable fire time.
  * @param bindings - Worker bindings for the scheduled invocation.
  */
@@ -21,6 +25,16 @@ export const scheduled = async (
   controller: ScheduledController,
   bindings: RuntimeBindings
 ): Promise<void> => {
+  if (controller.cron === "*/15 * * * *") {
+    await Effect.runPromise(
+      loadWeather(createAppEnv(bindings), {
+        scheduledTime: controller.scheduledTime,
+      }).pipe(Effect.provide(OpenMeteo.layer))
+    );
+
+    return;
+  }
+
   if (controller.cron === "0 4 * * *") {
     const refresh = bindings.TOKSCALE_REFRESH;
 
