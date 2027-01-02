@@ -30,6 +30,7 @@ export default defineConfig({
     include: [
       "packages/*/__tests__/**/*.test.ts",
       "apps/website/src/**/__tests__/**/*.test.ts",
+      "scripts/cicd/__tests__/**/*.test.ts",
     ],
   },
 });

@@ -14,6 +14,8 @@ import { Schema } from "effect";
 
 import { parsePackageManifest } from "./package-manifest.js";
 import type { PackageManifest } from "./package-manifest.js";
+import { releaseVersion } from "./registry-outcome.js";
+import type { CommandResult } from "./registry-outcome.js";
 
 type DependencyField =
   | "dependencies"
@@ -96,34 +98,38 @@ if (hasPendingChangesets) {
   process.exit(0);
 }
 
-const stagePackage = (directory: { name: string }): void => {
-  const packageDirectory = path.join("packages", directory.name);
+const parseCommandFailure = Schema.decodeUnknownSync(
+  Schema.Struct({
+    status: Schema.optional(Schema.NullOr(Schema.Number)),
+    stderr: Schema.optional(Schema.NullOr(Schema.String)),
+    stdout: Schema.optional(Schema.NullOr(Schema.String)),
+  })
+);
 
-  const manifest = parsePackageManifest(
-    readFileSync(path.join(packageDirectory, manifestFilename), "utf-8")
-  );
-
-  const packageSpec = `${manifest.name}@${manifest.version}`;
-
+const runNpm = (
+  args: readonly string[],
+  options: { cwd?: string; stdout: "inherit" | "pipe" }
+): CommandResult => {
   try {
-    execFileSync(
-      npmCommand,
-      [
-        "view",
-        packageSpec,
-        "version",
-        "--prefer-online",
-        "--min-release-age=0",
-      ],
-      { stdio: "ignore" }
-    );
-    console.log(`${packageSpec} is already published`);
+    const stdout = execFileSync(npmCommand, args, {
+      cwd: options.cwd,
+      encoding: "utf-8",
+      stdio: ["ignore", options.stdout, "pipe"],
+    });
 
-    return;
-  } catch {
-    console.log(`Staging ${packageSpec} with npm latest`);
+    return { status: 0, stderr: "", stdout: stdout ?? "" };
+  } catch (error) {
+    const failure = parseCommandFailure(error);
+
+    return {
+      status: failure.status ?? null,
+      stderr: failure.stderr ?? "",
+      stdout: failure.stdout ?? "",
+    };
   }
+};
 
+const publishStage = (packageDirectory: string): CommandResult => {
   const stagedDirectory = mkdtempSync(path.join(tmpdir(), "mynameistito-"));
 
   try {
@@ -140,8 +146,8 @@ const stagePackage = (directory: { name: string }): void => {
       `${JSON.stringify(packageManifest, null, 2)}\n`,
       "utf-8"
     );
-    execFileSync(
-      npmCommand,
+
+    return runNpm(
       [
         "stage",
         "publish",
@@ -152,26 +158,65 @@ const stagePackage = (directory: { name: string }): void => {
         "--provenance",
         "--ignore-scripts",
       ],
-      { cwd: stagedDirectory, stdio: ["ignore", "inherit", "pipe"] }
+      { cwd: stagedDirectory, stdout: "inherit" }
     );
-  } catch (error) {
-    const details =
-      error instanceof Error && "stderr" in error ? String(error.stderr) : "";
-
-    process.stderr.write(details);
-    const message = `${error instanceof Error ? error.message : String(error)} ${details}`;
-
-    if (
-      !message.includes("E409") &&
-      !message.includes("previously published")
-    ) {
-      throw error;
-    }
-
-    console.log(`${packageSpec} is already staged`);
   } finally {
     rmSync(stagedDirectory, { force: true, recursive: true });
   }
+};
+
+const stagePackage = (directory: { name: string }): void => {
+  const packageDirectory = path.join("packages", directory.name);
+
+  const manifest = parsePackageManifest(
+    readFileSync(path.join(packageDirectory, manifestFilename), "utf-8")
+  );
+
+  const packageSpec = `${manifest.name}@${manifest.version}`;
+
+  const outcome = releaseVersion(manifest, {
+    stage: () => {
+      console.log(`Staging ${packageSpec} with npm latest`);
+
+      return publishStage(packageDirectory);
+    },
+    stageList: () =>
+      runNpm(["stage", "list", manifest.name, "--json"], { stdout: "pipe" }),
+    view: () =>
+      runNpm(
+        [
+          "view",
+          packageSpec,
+          "version",
+          "--json",
+          "--prefer-online",
+          "--min-release-age=0",
+        ],
+        { stdout: "pipe" }
+      ),
+  });
+
+  if (outcome._tag === "Published") {
+    console.log(`${packageSpec} is already published`);
+
+    return;
+  }
+
+  if (outcome._tag === "ConfirmedStaged") {
+    console.log(`${packageSpec} is staged`);
+
+    return;
+  }
+
+  const diagnostics =
+    outcome._tag === "Missing"
+      ? ""
+      : ` (status ${outcome.status}, code ${outcome.code ?? "unknown"})`;
+
+  const operation =
+    outcome._tag === "LookupFailed" ? `npm ${outcome.operation}` : "npm stage";
+
+  throw new Error(`${operation} failed for ${packageSpec}${diagnostics}`);
 };
 
 for (const directory of readdirSync("packages", { withFileTypes: true })) {
