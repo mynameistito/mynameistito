@@ -127,6 +127,7 @@ const SearchItemSchema = Schema.Struct({
 
 const SearchResponseSchema = Schema.Struct({
   total_count: Schema.Int,
+  incomplete_results: Schema.optional(Schema.Boolean),
   items: Schema.Array(SearchItemSchema),
 });
 
@@ -206,6 +207,28 @@ const toProfile = (user: GitHubUser): Profile => {
       avatarUrl: organization.avatarUrl,
     })),
   };
+};
+
+const searchError = (message: string) =>
+  new GitHubRequestError({
+    operation: "searchPullRequests",
+    cause: new Error(message),
+  });
+
+// A snapshot replaces the last good one, so a short or repeated result must fail.
+const requireEveryPullRequest = (
+  items: readonly PullRequestSearchItem[],
+  total: number
+): Effect.Effect<readonly PullRequestSearchItem[], GitHubRequestError> => {
+  const distinct = new Set(items.map((item) => item.html_url)).size;
+
+  return items.length === total && distinct === total
+    ? Effect.succeed(items)
+    : Effect.fail(
+        searchError(
+          `GitHub reported ${total} pull requests but returned ${items.length} rows with ${distinct} distinct.`
+        )
+      );
 };
 
 /** GitHub HTTP capabilities used by project, contribution, and profile queries. */
@@ -351,9 +374,41 @@ export class GitHub extends Context.Service<
                 SearchResponseSchema,
                 HttpClientRequest.get(searchUrl.toString())
               )
+            ),
+            // An incomplete page's total cannot be trusted, even to partition.
+            Effect.filterOrFail(
+              (result) => result.incomplete_results !== true,
+              () => searchError("GitHub returned incomplete search results.")
             )
           );
         };
+
+        const collectSearchPages = Effect.fnUntraced(
+          function* collectSearchPages(
+            query: string,
+            firstPage: (typeof SearchResponseSchema)["Type"]
+          ): Effect.fn.Return<
+            readonly PullRequestSearchItem[],
+            GitHubRequestError
+          > {
+            const items = [...firstPage.items];
+            const totalPages = Math.ceil(firstPage.total_count / 100);
+
+            for (let page = 2; page <= totalPages; page += 1) {
+              const result = yield* fetchPullRequestSearchPage(query, page);
+
+              if (result.total_count !== firstPage.total_count) {
+                return yield* searchError(
+                  "GitHub search total changed between pages."
+                );
+              }
+
+              items.push(...result.items);
+            }
+
+            return yield* requireEveryPullRequest(items, firstPage.total_count);
+          }
+        );
 
         const listRepositories = Effect.fn("GitHub.listRepositories")(
           function* listRepositories(page: number, perPage: number) {
@@ -455,21 +510,18 @@ export class GitHub extends Context.Service<
                     .toISOString()
                     .slice(0, 10);
 
-                  return [
+                  const partitioned = [
                     ...(yield* fetchDatePartitions(startDate, middle)),
                     ...(yield* fetchDatePartitions(nextDate, endDate)),
                   ];
+
+                  return yield* requireEveryPullRequest(
+                    partitioned,
+                    firstPage.total_count
+                  );
                 }
 
-                const items = [...firstPage.items];
-                const totalPages = Math.ceil(firstPage.total_count / 100);
-
-                for (let page = 2; page <= totalPages; page += 1) {
-                  const result = yield* fetchPullRequestSearchPage(query, page);
-                  items.push(...result.items);
-                }
-
-                return items;
+                return yield* collectSearchPages(query, firstPage);
               }
             );
 
@@ -477,21 +529,18 @@ export class GitHub extends Context.Service<
             const firstPage = yield* fetchPullRequestSearchPage(query, 1);
 
             if (firstPage.total_count > 1000) {
-              return yield* fetchDatePartitions(
+              const partitioned = yield* fetchDatePartitions(
                 "2008-01-01",
                 new Date().toISOString().slice(0, 10)
               );
+
+              return yield* requireEveryPullRequest(
+                partitioned,
+                firstPage.total_count
+              );
             }
 
-            const items = [...firstPage.items];
-            const totalPages = Math.ceil(firstPage.total_count / 100);
-
-            for (let page = 2; page <= totalPages; page += 1) {
-              const result = yield* fetchPullRequestSearchPage(query, page);
-              items.push(...result.items);
-            }
-
-            return items;
+            return yield* collectSearchPages(query, firstPage);
           }
         )();
 
