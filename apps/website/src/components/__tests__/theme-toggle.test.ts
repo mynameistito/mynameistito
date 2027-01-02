@@ -164,14 +164,22 @@ describe("theme toggle", () => {
   });
 
   it("stops listening for changes once unmounted", async () => {
+    const add = vi.spyOn(window, "addEventListener");
     const remove = vi.spyOn(window, "removeEventListener");
     await mountToggle();
 
+    // Typed as strings because Workers types narrow the window's event names.
+    const themeEvents = new Set<string>(["storage", "site-theme-change"]);
+    const registered = add.mock.calls.filter(([type]) => themeEvents.has(type));
+
     roots.pop()?.unmount();
 
-    const removed = remove.mock.calls.map(([type]) => type);
-
-    expect(removed).toContain("storage");
-    expect(removed).toContain("site-theme-change");
+    // Proves both were registered, so the removal check below cannot be empty.
+    expect(registered.map(([type]) => type).toSorted()).toStrictEqual([
+      "site-theme-change",
+      "storage",
+    ]);
+    // Functions compare by identity, so each registered callback must be removed.
+    expect(remove.mock.calls).toStrictEqual(expect.arrayContaining(registered));
   });
 });
