@@ -24,6 +24,7 @@ import type {
   ContributionRepository,
   PullRequestState,
 } from "@/features/open-source/contributions";
+import { isVisiblePullRequest } from "@/features/open-source/visibility";
 
 interface OpenSourceBrowserProps {
   readonly repositories: readonly ContributionRepository[];
@@ -35,7 +36,7 @@ const collapsedPullRequestCount = 5;
 type StateFilter = (typeof pullRequestStates)[number];
 
 const matchesState = (state: PullRequestState, filter: StateFilter) =>
-  filter === "All" ? state !== "Closed" : state === filter;
+  filter === "All" ? isVisiblePullRequest(state) : state === filter;
 
 const pullRequestStatus = {
   Open: { Icon: GitPullRequest, color: "text-pr-open" },

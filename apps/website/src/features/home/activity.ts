@@ -5,6 +5,7 @@ import { loadTokscale } from "@/features/ai-usage/snapshot";
 import type { TokscaleSnapshot } from "@/features/ai-usage/snapshot";
 import { loadContributions } from "@/features/open-source/contributions";
 import type { ContributionRepository } from "@/features/open-source/contributions";
+import { isVisiblePullRequest } from "@/features/open-source/visibility";
 import { loadPackages } from "@/features/packages/packages";
 import type { PackagesData } from "@/features/packages/packages";
 
@@ -48,7 +49,11 @@ export const summarizeActivity = ({
     repositories.length === 0
       ? null
       : repositories.reduce(
-          (total, repository) => total + repository.pullRequests.length,
+          (total, repository) =>
+            total +
+            repository.pullRequests.filter(({ state }) =>
+              isVisiblePullRequest(state)
+            ).length,
           0
         ),
   packages:
