@@ -1,4 +1,4 @@
-import { Effect, Fiber, Layer, ManagedRuntime, Ref } from "effect";
+import { Effect, Fiber, Layer, Logger, ManagedRuntime, Ref } from "effect";
 import { TestClock } from "effect/testing";
 import { describe, expect, it } from "vitest";
 
@@ -93,23 +93,84 @@ const cachedLayer = (githubLayer: Layer.Layer<GitHub>) =>
 
 describe("project lookup", () => {
   it.each([
-    { scenario: "no pins", profilePage: Effect.succeed("<html></html>") },
+    {
+      scenario: "no pins",
+      profilePage: Effect.succeed("<html></html>"),
+      expectedWarnings: 0,
+    },
     {
       scenario: "a failed profile lookup",
       profilePage: Effect.fail(requestError("profilePage")),
+      expectedWarnings: 1,
     },
   ])(
     "lists owned public repositories with $scenario",
-    async ({ profilePage }) => {
+    async ({ profilePage, expectedWarnings }) => {
+      const warnings: unknown[] = [];
+
+      const logger = Logger.make(({ logLevel, message }) => {
+        if (logLevel === "Warn") {
+          warnings.push(message);
+        }
+      });
+
       const projects = await Effect.runPromise(
         lookupWithoutKnownPins.pipe(
-          Effect.provide(createGitHubLayer(listOwned, profilePage))
+          Effect.provide(createGitHubLayer(listOwned, profilePage)),
+          Effect.provide(Logger.layer([logger]))
         )
       );
 
       expect(summarize(projects)).toStrictEqual(unpinned);
+      expect(warnings).toHaveLength(expectedWarnings);
     }
   );
+
+  it("clears known pins after reading a profile without pins", async () => {
+    let calls = 0;
+
+    let profilePage: GitHub["Service"]["profilePage"] = Effect.succeed(
+      profileWithPins(["example"])
+    );
+
+    const githubLayer = createGitHubLayer(
+      () =>
+        Effect.suspend(() => {
+          calls += 1;
+
+          return listOwned();
+        }),
+      Effect.suspend(() => profilePage)
+    );
+
+    await Effect.runPromise(
+      Effect.gen(function* exerciseUnpinning() {
+        const service = yield* Projects;
+
+        yield* service.load();
+        profilePage = Effect.succeed("<html></html>");
+
+        yield* TestClock.adjust("61 minutes");
+
+        expect(summarize(yield* service.load())).toStrictEqual(unpinned);
+
+        profilePage = Effect.fail(requestError("profilePage"));
+
+        yield* TestClock.adjust("59 minutes");
+        yield* service.load();
+
+        expect(calls).toBe(2);
+
+        yield* TestClock.adjust("2 minutes");
+
+        expect(summarize(yield* service.load())).toStrictEqual(unpinned);
+        expect(calls).toBe(3);
+      }).pipe(
+        Effect.provide(cachedLayer(githubLayer)),
+        Effect.provide(TestClock.layer())
+      )
+    );
+  });
 
   it("stops waiting for a hanging profile before the catalog times out", async () => {
     const projects = await Effect.runPromise(
@@ -232,7 +293,7 @@ describe("project lookup", () => {
             ? Effect.fail(requestError("listRepositories"))
             : listOwned();
         }),
-      Effect.succeed("<html></html>")
+      Effect.fail(requestError("profilePage"))
     );
 
     await Effect.runPromise(

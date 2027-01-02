@@ -72,7 +72,8 @@ const fetchPinnedNames = Effect.fnUntraced(function* fetchPinnedNames(
   const github = yield* GitHub;
 
   const pinnedNames = yield* github.profilePage.pipe(
-    Effect.map((html) => readPinnedRepositoryNames(html, profile.github)),
+    // A readable profile without pin markup has no pins; only errors and timeouts are failures.
+    Effect.map((html) => readPinnedRepositoryNames(html, profile.github) ?? []),
     Effect.catchTag("GitHubRequestError", () => Effect.succeed(null)),
     Effect.timeoutOrElse({
       duration: pinsTimeout,
