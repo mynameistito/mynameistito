@@ -1,3 +1,4 @@
+import { NotFound } from "@distilled.cloud/github/Errors";
 import { Data, Effect } from "effect";
 import { HttpClientError } from "effect/http";
 
@@ -6,6 +7,18 @@ export class GitHubRequestError extends Data.TaggedError("GitHubRequestError")<{
   readonly operation: string;
   readonly cause: unknown;
 }> {}
+
+/**
+ * Recognizes a missing resource from either the SDK or the anonymous transport.
+ *
+ * @param error - The typed GitHub request failure.
+ * @returns Whether GitHub answered that the repository does not exist.
+ */
+export const isMissingRepository = (error: GitHubRequestError): boolean =>
+  error.cause instanceof NotFound ||
+  (HttpClientError.isHttpClientError(error.cause) &&
+    error.cause.reason._tag === "StatusCodeError" &&
+    error.cause.reason.response.status === 404);
 
 /**
  * Formats a GitHub request failure without exposing request credentials.

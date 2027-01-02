@@ -1,12 +1,14 @@
 import type { Layer } from "effect";
 import { DateTime, Effect, Schema } from "effect";
-import { HttpClientError } from "effect/http";
 
 import { profile } from "@/domain/profile";
 import { getAppEnv } from "@/env";
 import type { AppEnv } from "@/env";
 import { GitHub } from "@/integrations/github/client";
-import { formatGitHubRequestError } from "@/integrations/github/errors";
+import {
+  formatGitHubRequestError,
+  isMissingRepository,
+} from "@/integrations/github/errors";
 
 /** Pull request lifecycle states shown in the open-source browser. */
 export type PullRequestState = "Open" | "Merged" | "Closed";
@@ -112,11 +114,6 @@ const isRepositoryIgnored = (repo: string): boolean => {
   );
 };
 
-const isGitHubNotFound = (cause: unknown): boolean =>
-  HttpClientError.isHttpClientError(cause) &&
-  cause.reason._tag === "StatusCodeError" &&
-  cause.reason.response.status === 404;
-
 const fetchContributionRepositories = Effect.gen(
   function* fetchContributionRepositories() {
     const github = yield* GitHub;
@@ -150,7 +147,7 @@ const fetchContributionRepositories = Effect.gen(
             .repository(owner, name)
             .pipe(
               Effect.catchTag("GitHubRequestError", (error) =>
-                isGitHubNotFound(error.cause)
+                isMissingRepository(error)
                   ? Effect.succeed(null)
                   : Effect.fail(error)
               )
