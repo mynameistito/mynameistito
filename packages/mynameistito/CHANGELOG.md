@@ -1,5 +1,11 @@
 # mynameistito
 
+## 0.3.9
+
+### Patch Changes
+
+- d04330a: Ship the TypeScript declarations advertised by the package's `types` export.
+
 ## 0.3.8
 
 ### Patch Changes
