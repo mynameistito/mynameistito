@@ -112,10 +112,6 @@ const typeInto = (
   control.dispatchEvent(new Event("input", { bubbles: true }));
 };
 
-const editName = () => {
-  typeInto(find("input[name=name]", HTMLInputElement), "Tito T");
-};
-
 const submitBlankMessage = () => {
   const message = find("textarea", HTMLTextAreaElement);
   const draft = message.value;
@@ -208,13 +204,9 @@ describe("website routes", () => {
     });
   });
 
-  it.each([
-    ["textarea", editName],
-    ["input[name=email]", submitBlankMessage],
-    ["input[name=name]", submitBlankMessage],
-  ])(
+  it.each(["textarea", "input[name=email]", "input[name=name]"])(
     "keeps an edit to %s made while the message is sending",
-    async (selector, dismissNotice) => {
+    async (selector) => {
       const actions = enableVerification();
       const pending = Promise.withResolvers<Response>();
 
@@ -246,6 +238,7 @@ describe("website routes", () => {
 
         const original = edited.value;
         const revised = `b.${original}`;
+        const latest = `c.${revised}`;
 
         form.requestSubmit();
         await vi.waitFor(() => {
@@ -275,16 +268,30 @@ describe("website routes", () => {
           ]);
         });
 
-        flushSync(dismissNotice);
+        flushSync(() => {
+          typeInto(edited, latest);
+        });
+
+        const kept = [
+          form.querySelector('[role="status"]')?.textContent,
+          button.disabled,
+        ];
+
+        flushSync(submitBlankMessage);
         const dismissed = form.querySelector('[role="status"]')?.textContent;
         form.requestSubmit();
         await vi.waitFor(() => {
           expect([
+            kept,
             dismissed,
             button.textContent,
             edited.value,
             actions,
           ]).toStrictEqual([
+            [
+              "Your earlier message was sent. Your latest edits haven't been sent.",
+              false,
+            ],
             "Messages go straight to my inbox.",
             "Message sent",
             "",
@@ -300,7 +307,7 @@ describe("website routes", () => {
 
         expect(bodies).toStrictEqual([
           expect.stringContaining(`"${edited.name}":"${original}"`),
-          expect.stringContaining(`"${edited.name}":"${revised}"`),
+          expect.stringContaining(`"${edited.name}":"${latest}"`),
         ]);
       });
     }

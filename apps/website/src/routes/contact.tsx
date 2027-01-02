@@ -179,7 +179,8 @@ const ContactPage = () => {
             setError(undefined);
           }
 
-          if (status !== "idle" && status !== "submitting") {
+          // "sentWithEdits" stays until the next send, so typing can't hide it.
+          if (status === "success" || status === "error") {
             setStatus("idle");
           }
         }}
