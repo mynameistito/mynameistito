@@ -1,6 +1,6 @@
 import { Effect, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GitHub, GitHubRequestError } from "@/integrations/github/client";
 
@@ -470,35 +470,54 @@ describe("GitHub pull request search completeness", () => {
     expect(error.operation).toBe("searchPullRequests");
   });
 
-  it("combines two date ranges into the reported total", async () => {
-    const older = searchItems(1, 600);
-    const newer = searchItems(601, 600);
-    const { queries, search } = partitionedSearch(1200, older, newer);
+  describe("split by date", () => {
+    // The fixture and the adapter must agree on "today", even at UTC midnight.
+    // Only Date is faked, so Effect's timers keep running.
+    beforeEach(() => {
+      vi.useFakeTimers({
+        toFake: ["Date"],
+        now: new Date("2027-01-02T23:59:59.999Z"),
+      });
+    });
 
-    await expect(Effect.runPromise(search)).resolves.toStrictEqual([
-      ...older,
-      ...newer,
-    ]);
-    expect(queries.size).toBe(2);
-  });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
 
-  it.each([
-    {
-      scenario: "a pull request repeated across date ranges",
-      rootTotal: 1200,
-      newer: searchItems(600, 600),
-    },
-    {
-      scenario: "date ranges that fall short of the reported total",
-      rootTotal: 1201,
-      newer: searchItems(601, 600),
-    },
-  ])("rejects $scenario", async ({ rootTotal, newer }) => {
-    const { search } = partitionedSearch(rootTotal, searchItems(1, 600), newer);
+    it("combines two date ranges into the reported total", async () => {
+      const older = searchItems(1, 600);
+      const newer = searchItems(601, 600);
+      const { queries, search } = partitionedSearch(1200, older, newer);
 
-    const error = await Effect.runPromise(search.pipe(Effect.flip));
+      await expect(Effect.runPromise(search)).resolves.toStrictEqual([
+        ...older,
+        ...newer,
+      ]);
+      expect(queries.size).toBe(2);
+    });
 
-    expect(error).toBeInstanceOf(GitHubRequestError);
+    it.each([
+      {
+        scenario: "a pull request repeated across date ranges",
+        rootTotal: 1200,
+        newer: searchItems(600, 600),
+      },
+      {
+        scenario: "date ranges that fall short of the reported total",
+        rootTotal: 1201,
+        newer: searchItems(601, 600),
+      },
+    ])("rejects $scenario", async ({ rootTotal, newer }) => {
+      const { search } = partitionedSearch(
+        rootTotal,
+        searchItems(1, 600),
+        newer
+      );
+
+      const error = await Effect.runPromise(search.pipe(Effect.flip));
+
+      expect(error).toBeInstanceOf(GitHubRequestError);
+    });
   });
 
   it("fails when a single day exceeds the search limit", async () => {
