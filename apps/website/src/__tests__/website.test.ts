@@ -100,6 +100,30 @@ const find = <T extends HTMLElement>(
   return element;
 };
 
+// Simulate a browser edit without updating React's value tracker.
+const typeInto = (
+  control: HTMLInputElement | HTMLTextAreaElement,
+  value: string
+) => {
+  Object.getOwnPropertyDescriptor(
+    Object.getPrototypeOf(control),
+    "value"
+  )?.set?.call(control, value);
+  control.dispatchEvent(new Event("input", { bubbles: true }));
+};
+
+const editName = () => {
+  typeInto(find("input[name=name]", HTMLInputElement), "Tito T");
+};
+
+const submitBlankMessage = () => {
+  const message = find("textarea", HTMLTextAreaElement);
+  const draft = message.value;
+  message.value = "";
+  find("form", HTMLFormElement).requestSubmit();
+  message.value = draft;
+};
+
 describe("website routes", () => {
   beforeEach(() => {
     vi.stubGlobal(
@@ -184,9 +208,13 @@ describe("website routes", () => {
     });
   });
 
-  it.each(["textarea", "input[name=email]", "input[name=name]"])(
+  it.each([
+    ["textarea", editName],
+    ["input[name=email]", submitBlankMessage],
+    ["input[name=name]", submitBlankMessage],
+  ])(
     "keeps an edit to %s made while the message is sending",
-    async (selector) => {
+    async (selector, dismissNotice) => {
       const actions = enableVerification();
       const pending = Promise.withResolvers<Response>();
 
@@ -224,12 +252,7 @@ describe("website routes", () => {
           expect(send).toHaveBeenCalledOnce();
         });
 
-        // Simulate a browser edit without updating React's value tracker.
-        Object.getOwnPropertyDescriptor(
-          Object.getPrototypeOf(edited),
-          "value"
-        )?.set?.call(edited, revised);
-        edited.dispatchEvent(new Event("input", { bubbles: true }));
+        typeInto(edited, revised);
         form.requestSubmit();
 
         expect([form.getAttribute("aria-busy"), actions]).toStrictEqual([
@@ -243,12 +266,26 @@ describe("website routes", () => {
             button.textContent,
             button.disabled,
             edited.value,
-          ]).toStrictEqual(["Send message", false, revised]);
+            form.querySelector('[role="status"]')?.textContent,
+          ]).toStrictEqual([
+            "Send message",
+            false,
+            revised,
+            "Your earlier message was sent. Your latest edits haven't been sent.",
+          ]);
         });
 
+        flushSync(dismissNotice);
+        const dismissed = form.querySelector('[role="status"]')?.textContent;
         form.requestSubmit();
         await vi.waitFor(() => {
-          expect([button.textContent, edited.value, actions]).toStrictEqual([
+          expect([
+            dismissed,
+            button.textContent,
+            edited.value,
+            actions,
+          ]).toStrictEqual([
+            "Messages go straight to my inbox.",
             "Message sent",
             "",
             ["contact", "contact"],

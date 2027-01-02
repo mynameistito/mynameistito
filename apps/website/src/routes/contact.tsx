@@ -17,12 +17,19 @@ import type { ContactFieldError } from "@/features/contact/form";
 import { socialMeta } from "@/features/social/meta";
 import { loadTurnstileSitekey } from "@/server/functions/contact-turnstile-config";
 
-type SubmissionStatus = "idle" | "submitting" | "success" | "error";
+type SubmissionStatus =
+  | "idle"
+  | "submitting"
+  | "success"
+  | "sentWithEdits"
+  | "error";
 
 const statusMessages: Record<SubmissionStatus, string> = {
   idle: "Messages go straight to my inbox.",
   submitting: "Sending your message.",
   success: "Thanks. I'll get back to you soon.",
+  sentWithEdits:
+    "Your earlier message was sent. Your latest edits haven't been sent.",
   error: "Your message could not be sent. Try again.",
 };
 
@@ -71,6 +78,11 @@ const ContactPage = () => {
       return;
     }
 
+    // A new attempt replaces the earlier notice, even if validation stops it.
+    if (status === "sentWithEdits") {
+      setStatus("idle");
+    }
+
     const form = event.currentTarget;
     const result = validateContactForm(new FormData(form));
     setError(result.error);
@@ -107,7 +119,7 @@ const ContactPage = () => {
         setStatus("success");
       } else {
         // The draft changed while sending, so keep it and allow another send.
-        setStatus("idle");
+        setStatus("sentWithEdits");
       }
     };
 
@@ -118,6 +130,7 @@ const ContactPage = () => {
     idle: "Send message",
     submitting: "Sending",
     success: "Message sent",
+    sentWithEdits: "Send message",
     error: "Try again",
   }[status];
 
@@ -166,7 +179,7 @@ const ContactPage = () => {
             setError(undefined);
           }
 
-          if (status === "success" || status === "error") {
+          if (status !== "idle" && status !== "submitting") {
             setStatus("idle");
           }
         }}
