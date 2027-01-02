@@ -17,12 +17,18 @@ import {
 } from "@/features/projects/catalog";
 import { fallbackDescription } from "@/features/projects/project";
 import type { Project } from "@/features/projects/project";
-import { GitHub, GitHubRequestError } from "@/integrations/github/client";
-import type { Repository } from "@/integrations/github/client";
+import { GitHub } from "@/integrations/github/client";
+import type {
+  GitHubRequestError,
+  Repository,
+} from "@/integrations/github/client";
 import { collectRepositoryPages } from "@/integrations/github/repository-pages";
 
 const cacheDuration = "1 hour";
 const fetchTimeout = "8 seconds";
+
+// Pins are optional, so their lookup must give up well inside fetchTimeout.
+const pinsTimeout = "2 seconds";
 
 const overrides = new Map<string, Partial<Project>>([
   [".github", { showInProjects: false }],
@@ -59,24 +65,40 @@ const overrides = new Map<string, Partial<Project>>([
   ["wrangler-types-new-config-repro", { showInProjects: false }],
 ]);
 
-const fetchProjects = Effect.gen(function* fetchProjects() {
+const fetchPinnedNames = Effect.gen(function* fetchPinnedNames() {
   const github = yield* GitHub;
 
-  const [html, repositories] = yield* Effect.all([
-    github.profilePage,
-    collectRepositoryPages<Repository, GitHubRequestError, never>(
-      (page, perPage) => github.listRepositories(page, perPage)
-    ),
-  ]);
+  const pinnedNames = yield* github.profilePage.pipe(
+    Effect.map((html) => readPinnedRepositoryNames(html, profile.github)),
+    Effect.catchTag("GitHubRequestError", () => Effect.succeed(null)),
+    Effect.timeoutOrElse({
+      duration: pinsTimeout,
+      orElse: () => Effect.succeed(null),
+    })
+  );
 
-  const pinnedNames = readPinnedRepositoryNames(html, profile.github);
-
-  if (!pinnedNames) {
-    return yield* new GitHubRequestError({
-      operation: "readPinnedRepositories",
-      cause: new Error("GitHub pins could not be read."),
-    });
+  if (pinnedNames === null) {
+    yield* Effect.logWarning(
+      "GitHub pins are unavailable. Listing projects without featured repositories."
+    );
   }
+
+  return pinnedNames ?? [];
+});
+
+/** Lists owned public projects from GitHub, featuring pins when readable. */
+export const fetchProjects = Effect.gen(function* fetchProjects() {
+  const github = yield* GitHub;
+
+  const [pinnedNames, repositories] = yield* Effect.all(
+    [
+      fetchPinnedNames,
+      collectRepositoryPages<Repository, GitHubRequestError, never>(
+        (page, perPage) => github.listRepositories(page, perPage)
+      ),
+    ],
+    { concurrency: "unbounded" }
+  );
 
   const orderedRepositories = orderProjectRepositories(
     repositories,
