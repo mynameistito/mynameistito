@@ -169,3 +169,37 @@ export const releaseVersion = (
     status: staged.status,
   };
 };
+
+/**
+ * Builds the operator message for an unsuccessful release. Only the npm error
+ * code and exit status are included, never raw command output.
+ *
+ * @param identity - The version being released.
+ * @param outcome - The unsuccessful outcome.
+ * @returns The failure message, with next steps for an unverified conflict.
+ */
+export const describeFailure = (
+  identity: PackageIdentity,
+  outcome: Exclude<
+    RegistryOutcome,
+    { readonly _tag: "ConfirmedStaged" | "Published" }
+  >
+): string => {
+  const packageSpec = `${identity.name}@${identity.version}`;
+
+  const diagnostics =
+    outcome._tag === "Missing"
+      ? ""
+      : ` (status ${outcome.status}, code ${outcome.code ?? "unknown"})`;
+
+  const operation =
+    outcome._tag === "LookupFailed" ? `npm ${outcome.operation}` : "npm stage";
+
+  const failure = `${operation} failed for ${packageSpec}${diagnostics}`;
+
+  if (outcome._tag !== "StageFailed" || outcome.code !== "E409") {
+    return failure;
+  }
+
+  return `${failure}. The conflict could not be verified. Inspect the staged versions of ${identity.name} and confirm version ${identity.version}. Approve it only if it is the intended release, then rerun the workflow.`;
+};

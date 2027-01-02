@@ -14,7 +14,7 @@ import { Schema } from "effect";
 
 import { parsePackageManifest } from "./package-manifest.js";
 import type { PackageManifest } from "./package-manifest.js";
-import { releaseVersion } from "./registry-outcome.js";
+import { describeFailure, releaseVersion } from "./registry-outcome.js";
 import type { CommandResult } from "./registry-outcome.js";
 
 type DependencyField =
@@ -208,15 +208,7 @@ const stagePackage = (directory: { name: string }): void => {
     return;
   }
 
-  const diagnostics =
-    outcome._tag === "Missing"
-      ? ""
-      : ` (status ${outcome.status}, code ${outcome.code ?? "unknown"})`;
-
-  const operation =
-    outcome._tag === "LookupFailed" ? `npm ${outcome.operation}` : "npm stage";
-
-  throw new Error(`${operation} failed for ${packageSpec}${diagnostics}`);
+  throw new Error(describeFailure(manifest, outcome));
 };
 
 for (const directory of readdirSync("packages", { withFileTypes: true })) {

@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { classifyView, releaseVersion } from "../registry-outcome.js";
+import {
+  classifyView,
+  describeFailure,
+  releaseVersion,
+} from "../registry-outcome.js";
 import type { CommandResult, RegistryCommands } from "../registry-outcome.js";
 
 const identity = { name: "example", version: "1.2.3" };
@@ -117,5 +121,30 @@ describe("releasing a version", () => {
       code: "E409",
       status: 1,
     });
+  });
+});
+
+const messageFor = (stderr: string): string => {
+  const commands = runner({ stage: () => result(1, "", stderr) });
+  const outcome = releaseVersion(identity, commands);
+
+  if (outcome._tag !== "StageFailed") {
+    throw new Error(`Unexpected outcome ${outcome._tag}`);
+  }
+
+  return describeFailure(identity, outcome);
+};
+
+describe("failure messages", () => {
+  it("tells the operator how to resolve an unverified conflict", () => {
+    expect(messageFor("npm error code E409\nprivate detail\n")).toBe(
+      "npm stage failed for example@1.2.3 (status 1, code E409). The conflict could not be verified. Inspect the staged versions of example and confirm version 1.2.3. Approve it only if it is the intended release, then rerun the workflow."
+    );
+  });
+
+  it("keeps other stage failures free of conflict guidance", () => {
+    expect(messageFor("npm error code E403\nprivate detail\n")).toBe(
+      "npm stage failed for example@1.2.3 (status 1, code E403)"
+    );
   });
 });
