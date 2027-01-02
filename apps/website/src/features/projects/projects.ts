@@ -25,6 +25,7 @@ import type {
 import { collectRepositoryPages } from "@/integrations/github/repository-pages";
 
 const cacheDuration = "1 hour";
+const degradedCacheDuration = "5 minutes";
 const fetchTimeout = "8 seconds";
 
 // Pins are optional, so their lookup must give up well inside fetchTimeout.
@@ -65,7 +66,9 @@ const overrides = new Map<string, Partial<Project>>([
   ["wrangler-types-new-config-repro", { showInProjects: false }],
 ]);
 
-const fetchPinnedNames = Effect.gen(function* fetchPinnedNames() {
+const fetchPinnedNames = Effect.fnUntraced(function* fetchPinnedNames(
+  lastPins: Ref.Ref<readonly string[]>
+) {
   const github = yield* GitHub;
 
   const pinnedNames = yield* github.profilePage.pipe(
@@ -79,20 +82,34 @@ const fetchPinnedNames = Effect.gen(function* fetchPinnedNames() {
 
   if (pinnedNames === null) {
     yield* Effect.logWarning(
-      "GitHub pins are unavailable. Listing projects without featured repositories."
+      "GitHub pins are unavailable. Using the last known pins."
     );
+
+    return { pinsAvailable: false, pinnedNames: yield* Ref.get(lastPins) };
   }
 
-  return pinnedNames ?? [];
+  yield* Ref.set(lastPins, pinnedNames);
+
+  return { pinsAvailable: true, pinnedNames };
 });
 
-/** Lists owned public projects from GitHub, featuring pins when readable. */
-export const fetchProjects = Effect.gen(function* fetchProjects() {
+interface ProjectLookup {
+  readonly pinsAvailable: boolean;
+  readonly projects: readonly Project[];
+}
+
+/** Lists owned public projects from GitHub, featuring pinned repositories.
+ * @param lastPins - The last readable pins, used while pins are unavailable.
+ * @returns The fresh projects and whether their pins were readable.
+ */
+export const fetchProjects = Effect.fnUntraced(function* fetchProjects(
+  lastPins: Ref.Ref<readonly string[]>
+) {
   const github = yield* GitHub;
 
-  const [pinnedNames, repositories] = yield* Effect.all(
+  const [{ pinnedNames, pinsAvailable }, repositories] = yield* Effect.all(
     [
-      fetchPinnedNames,
+      fetchPinnedNames(lastPins),
       collectRepositoryPages<Repository, GitHubRequestError, never>(
         (page, perPage) => github.listRepositories(page, perPage)
       ),
@@ -105,7 +122,7 @@ export const fetchProjects = Effect.gen(function* fetchProjects() {
     pinnedNames
   );
 
-  return orderedRepositories.map(({ repository, featured }) => {
+  const projects = orderedRepositories.map(({ repository, featured }) => {
     const override = overrides.get(repository.name);
 
     const project: Project = {
@@ -140,10 +157,14 @@ export const fetchProjects = Effect.gen(function* fetchProjects() {
 
     return projectWithPreview;
   });
+
+  return { pinsAvailable, projects };
 });
 
 interface ProjectsDependencies {
-  readonly fetch: () => Effect.Effect<readonly Project[], GitHubRequestError>;
+  readonly fetch: (
+    lastPins: Ref.Ref<readonly string[]>
+  ) => Effect.Effect<ProjectLookup, GitHubRequestError>;
   readonly timeout?: Duration.Input;
 }
 
@@ -154,6 +175,7 @@ const projectsAfterFetchFailure = (
     Effect.tap(Effect.logError("Failed to load GitHub projects.")),
     Effect.map((projects) => ({
       cacheable: false,
+      pinsAvailable: false,
       projects: projects ?? [],
     }))
   );
@@ -176,11 +198,12 @@ export const makeProjectsLayer = ({
     Projects,
     Effect.gen(function* makeProjects() {
       const lastKnown = yield* Ref.make<readonly Project[] | null>(null);
+      const lastPins = yield* Ref.make<readonly string[]>([]);
 
       const cache = yield* Cache.makeWith(
         (_key: "projects") =>
-          fetch().pipe(
-            Effect.map((projects) => ({ cacheable: true, projects })),
+          fetch(lastPins).pipe(
+            Effect.map((lookup) => ({ cacheable: true, ...lookup })),
             Effect.catchTag("GitHubRequestError", () =>
               projectsAfterFetchFailure(lastKnown)
             ),
@@ -194,10 +217,15 @@ export const makeProjectsLayer = ({
           ),
         {
           capacity: 1,
-          timeToLive: (exit) =>
-            Exit.isSuccess(exit) && exit.value.cacheable
+          timeToLive: (exit) => {
+            if (!(Exit.isSuccess(exit) && exit.value.cacheable)) {
+              return Duration.zero;
+            }
+
+            return exit.value.pinsAvailable
               ? cacheDuration
-              : Duration.zero,
+              : degradedCacheDuration;
+          },
         }
       );
 
@@ -218,8 +246,8 @@ const projectsLayer = Layer.unwrap(
     const env = yield* getAppEnv();
 
     return makeProjectsLayer({
-      fetch: () =>
-        fetchProjects.pipe(
+      fetch: (lastPins) =>
+        fetchProjects(lastPins).pipe(
           Effect.provide(
             GitHub.layer({ username: profile.github, token: env.GITHUB_TOKEN })
           )

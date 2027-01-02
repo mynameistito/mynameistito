@@ -1,4 +1,4 @@
-import { Effect, Fiber, Layer, ManagedRuntime } from "effect";
+import { Effect, Fiber, Layer, ManagedRuntime, Ref } from "effect";
 import { TestClock } from "effect/testing";
 import { describe, expect, it } from "vitest";
 
@@ -78,6 +78,19 @@ const listOwned = () =>
     { ...record("forked"), fork: true },
   ]);
 
+const lookupWithoutKnownPins = Effect.gen(function* lookupWithoutKnownPins() {
+  const lastPins = yield* Ref.make<readonly string[]>([]);
+  const { projects } = yield* fetchProjects(lastPins);
+
+  return projects;
+});
+
+const cachedLayer = (githubLayer: Layer.Layer<GitHub>) =>
+  makeProjectsLayer({
+    fetch: (lastPins) =>
+      fetchProjects(lastPins).pipe(Effect.provide(githubLayer)),
+  });
+
 describe("project lookup", () => {
   it.each([
     { scenario: "no pins", profilePage: Effect.succeed("<html></html>") },
@@ -89,7 +102,7 @@ describe("project lookup", () => {
     "lists owned public repositories with $scenario",
     async ({ profilePage }) => {
       const projects = await Effect.runPromise(
-        fetchProjects.pipe(
+        lookupWithoutKnownPins.pipe(
           Effect.provide(createGitHubLayer(listOwned, profilePage))
         )
       );
@@ -101,7 +114,7 @@ describe("project lookup", () => {
   it("stops waiting for a hanging profile before the catalog times out", async () => {
     const projects = await Effect.runPromise(
       Effect.gen(function* loadWithHangingProfile() {
-        const fiber = yield* Effect.forkChild(fetchProjects);
+        const fiber = yield* Effect.forkChild(lookupWithoutKnownPins);
         yield* TestClock.adjust("2 seconds");
 
         return yield* Fiber.join(fiber);
@@ -118,7 +131,7 @@ describe("project lookup", () => {
     const names = ["unpinned", "one", "two", "three", "four"];
 
     const projects = await Effect.runPromise(
-      fetchProjects.pipe(
+      lookupWithoutKnownPins.pipe(
         Effect.provide(
           createGitHubLayer(
             () => Effect.succeed(names.map(record)),
@@ -141,7 +154,73 @@ describe("project lookup", () => {
     ]);
   });
 
-  it("retries a failed list lookup and reuses an unpinned result for one hour", async () => {
+  it("keeps known pins on fresh repositories until the profile recovers", async () => {
+    let calls = 0;
+    let names = ["one", "two", "three"];
+
+    let profilePage: GitHub["Service"]["profilePage"] = Effect.succeed(
+      profileWithPins(["three", "one"])
+    );
+
+    const githubLayer = createGitHubLayer(
+      () =>
+        Effect.sync(() => {
+          calls += 1;
+
+          return names.map(record);
+        }),
+      Effect.suspend(() => profilePage)
+    );
+
+    await Effect.runPromise(
+      Effect.gen(function* exerciseWarmCache() {
+        const service = yield* Projects;
+
+        const load = service
+          .load()
+          .pipe(
+            Effect.map((projects) =>
+              projects.map(({ name, featured }) => [name, featured])
+            )
+          );
+
+        yield* load;
+        profilePage = Effect.fail(requestError("profilePage"));
+        names = ["new", "three"];
+
+        yield* TestClock.adjust("59 minutes");
+        yield* load;
+
+        expect(calls).toBe(1);
+
+        yield* TestClock.adjust("2 minutes");
+
+        expect(yield* load).toStrictEqual([
+          ["three", true],
+          ["new", false],
+        ]);
+
+        profilePage = Effect.succeed(profileWithPins(["new"]));
+
+        yield* TestClock.adjust("4 minutes");
+        yield* load;
+
+        expect(calls).toBe(2);
+
+        yield* TestClock.adjust("2 minutes");
+
+        expect(yield* load).toStrictEqual([
+          ["new", true],
+          ["three", false],
+        ]);
+      }).pipe(
+        Effect.provide(cachedLayer(githubLayer)),
+        Effect.provide(TestClock.layer())
+      )
+    );
+  });
+
+  it("retries a failed list lookup and briefly reuses an unpinned result", async () => {
     let calls = 0;
 
     const githubLayer = createGitHubLayer(
@@ -156,10 +235,6 @@ describe("project lookup", () => {
       Effect.succeed("<html></html>")
     );
 
-    const projectsLayer = makeProjectsLayer({
-      fetch: () => fetchProjects.pipe(Effect.provide(githubLayer)),
-    });
-
     await Effect.runPromise(
       Effect.gen(function* exerciseProjectCache() {
         const service = yield* Projects;
@@ -167,7 +242,7 @@ describe("project lookup", () => {
         expect(yield* service.load()).toStrictEqual([]);
         expect(summarize(yield* service.load())).toStrictEqual(unpinned);
 
-        yield* TestClock.adjust("59 minutes");
+        yield* TestClock.adjust("4 minutes");
 
         expect(summarize(yield* service.load())).toStrictEqual(unpinned);
         expect(calls).toBe(2);
@@ -176,7 +251,10 @@ describe("project lookup", () => {
         yield* service.load();
 
         expect(calls).toBe(3);
-      }).pipe(Effect.provide(projectsLayer), Effect.provide(TestClock.layer()))
+      }).pipe(
+        Effect.provide(cachedLayer(githubLayer)),
+        Effect.provide(TestClock.layer())
+      )
     );
   });
 });
@@ -202,7 +280,9 @@ describe("project cache", () => {
         fetch: () => {
           calls += 1;
 
-          return calls === 1 ? Effect.never : Effect.succeed(projects);
+          return calls === 1
+            ? Effect.never
+            : Effect.succeed({ pinsAvailable: true, projects });
         },
         timeout: "1 millis",
       })
@@ -244,7 +324,7 @@ describe("project cache", () => {
                   cause: new Error("temporary failure"),
                 })
               )
-            : Effect.succeed(projects);
+            : Effect.succeed({ pinsAvailable: true, projects });
         },
       })
     );
