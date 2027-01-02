@@ -8,17 +8,36 @@ type Theme = "dark" | "light";
 
 const themeEvent = "site-theme-change";
 
+// Choices that could not be saved. Keyed by document so nothing is shared across
+// server requests.
+const unsavedThemes = new WeakMap<Document, Theme>();
+
 const subscribeToTheme = (onChange: () => void) => {
-  window.addEventListener("storage", onChange);
+  const onStorage = (event: StorageEvent) => {
+    // A theme saved in another tab, or cleared storage, replaces an unsaved one.
+    if (event.key === "theme" || event.key === null) {
+      unsavedThemes.delete(document);
+    }
+
+    onChange();
+  };
+
+  window.addEventListener("storage", onStorage);
   window.addEventListener(themeEvent, onChange);
 
   return () => {
-    window.removeEventListener("storage", onChange);
+    window.removeEventListener("storage", onStorage);
     window.removeEventListener(themeEvent, onChange);
   };
 };
 
 const getTheme = (): Theme => {
+  const unsaved = unsavedThemes.get(document);
+
+  if (unsaved) {
+    return unsaved;
+  }
+
   try {
     return window.localStorage.getItem("theme") === "light" ? "light" : "dark";
   } catch {
@@ -31,8 +50,9 @@ const getServerTheme = (): Theme => "dark";
 const saveTheme = (theme: Theme) => {
   try {
     window.localStorage.setItem("theme", theme);
+    unsavedThemes.delete(document);
   } catch {
-    return;
+    unsavedThemes.set(document, theme);
   }
 
   window.dispatchEvent(new Event(themeEvent));
