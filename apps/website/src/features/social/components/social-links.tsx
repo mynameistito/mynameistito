@@ -192,7 +192,7 @@ const TokscaleHoverCard = ({
       <span className="social-hover-card-empty">
         <strong>AI usage</strong>
         <span className="social-hover-card-detail">
-          Usage data is updating. Open the dashboard for the latest snapshot.
+          Usage data is unavailable right now. Open the dashboard for details.
         </span>
       </span>
     );

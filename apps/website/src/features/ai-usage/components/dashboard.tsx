@@ -412,8 +412,8 @@ export const AiUsageDashboard = ({
         <div className="grid gap-14">
           <CurrentSubscriptions />
           <DashboardSection
-            description="The next Tokscale snapshot has been queued. Please check back shortly."
-            title="Usage data is updating"
+            description="There is no Tokscale snapshot to show right now."
+            title="Usage data is unavailable"
           >
             {null}
           </DashboardSection>

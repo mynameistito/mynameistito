@@ -224,6 +224,15 @@ export const OpenSourceBrowser = ({ repositories }: OpenSourceBrowserProps) => {
       0
     );
 
+  let emptyMessage =
+    "No pull requests match the selected state. Try another state.";
+
+  if (stateCount("All") === 0) {
+    emptyMessage = "No pull requests to show right now.";
+  } else if (isSearching) {
+    emptyMessage = `No pull requests match “${query.trim()}”. Try another search or state.`;
+  }
+
   const featuredRepositories = filteredRepositories.filter(
     (repository) => repository.featured
   );
@@ -278,11 +287,7 @@ export const OpenSourceBrowser = ({ repositories }: OpenSourceBrowserProps) => {
       </div>
 
       {filteredRepositories.length === 0 && (
-        <p className="m-0 text-muted">
-          {isSearching
-            ? `No pull requests match “${query.trim()}”. Try another search or state.`
-            : "No pull requests match the selected state. Try another state."}
-        </p>
+        <p className="m-0 text-muted">{emptyMessage}</p>
       )}
 
       {featuredRepositories.map((repository) => (

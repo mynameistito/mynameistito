@@ -202,7 +202,13 @@ export const ProjectDirectory = ({
         </div>
       </div>
 
-      {filteredProjects.length === 0 && (
+      {visibleProjects.length === 0 && (
+        <output className="m-0 block text-muted">
+          No projects to show right now.
+        </output>
+      )}
+
+      {visibleProjects.length > 0 && filteredProjects.length === 0 && (
         <div className="grid gap-2">
           <output className="m-0 block text-muted">
             No projects match the current filters.

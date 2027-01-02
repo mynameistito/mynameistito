@@ -75,7 +75,13 @@ describe("open source browser", () => {
     );
   });
 
-  it("explains an empty list", () => {
-    expect(render([])).toContain("No pull requests match the selected state.");
+  it.each([
+    ["no repositories", []],
+    ["only closed pull requests", [createRepository("old", true, ["Closed"])]],
+  ])("does not blame filters when there are %s", (_, repositories) => {
+    const html = render(repositories);
+
+    expect(html).toContain("No pull requests to show right now.");
+    expect(html).not.toContain("pull requests match");
   });
 });
