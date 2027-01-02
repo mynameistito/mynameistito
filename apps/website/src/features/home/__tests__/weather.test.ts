@@ -89,10 +89,19 @@ describe("Hamilton's weather", () => {
     expect(result.requests).toBe(0);
   });
 
-  it("refreshes at the scheduled tick even when the previous run was late", async () => {
-    const stored = storedWeather(15 * minuteMs - 1000);
-    const options = { scheduledTime: now };
-    const refreshed = await load(JSON.stringify(stored), rainy, options);
+  it("refreshes when the previous tick ran after the next one was due", async () => {
+    const previousTick = now - 15 * minuteMs - 1000;
+
+    const previous = await load(
+      null,
+      { ...rainy, weatherCode: 0 },
+      {
+        scheduledTime: previousTick,
+      }
+    );
+
+    const options = { scheduledTime: previousTick + 15 * minuteMs };
+    const refreshed = await load(previous.saved ?? null, rainy, options);
 
     expect(refreshed.requests).toBe(1);
     expect(refreshed.weather).toMatchObject({ condition: "rain" });

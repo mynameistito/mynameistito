@@ -17,6 +17,7 @@ const WeatherSchema = Schema.Struct({
 /** The saved reading, with when Open-Meteo was last asked for a newer one. */
 const SnapshotSchema = Schema.Struct({
   checkedAt: Schema.Number,
+  lastScheduledTime: Schema.optional(Schema.Number),
   weather: WeatherSchema,
 });
 
@@ -82,13 +83,18 @@ export const loadWeather = Effect.fn("loadWeather")(function* loadWeather(
   const env = bindings ?? (yield* getAppEnv());
   const stored = yield* readStored(env);
   const now = (yield* DateTime.now).epochMilliseconds;
+  const scheduledTime = options?.scheduledTime;
+  const lastScheduledTime = stored?.lastScheduledTime;
 
-  if (
-    stored !== null &&
-    now - stored.checkedAt < refreshIntervalMs &&
-    (options === undefined || stored.checkedAt >= options.scheduledTime)
-  ) {
-    return stored.weather;
+  if (stored !== null) {
+    const canReuse =
+      scheduledTime === undefined
+        ? now - stored.checkedAt < refreshIntervalMs
+        : lastScheduledTime !== undefined && lastScheduledTime >= scheduledTime;
+
+    if (canReuse) {
+      return stored.weather;
+    }
   }
 
   const openMeteo = yield* OpenMeteo;
@@ -117,7 +123,11 @@ export const loadWeather = Effect.fn("loadWeather")(function* loadWeather(
   }
 
   // Saved after a failure too, so an outage doesn't slow down every visit.
-  const snapshot: typeof SnapshotSchema.Type = { weather, checkedAt: now };
+  const snapshot: typeof SnapshotSchema.Type = {
+    checkedAt: now,
+    lastScheduledTime: scheduledTime ?? lastScheduledTime,
+    weather,
+  };
 
   yield* Effect.tryPromise(async () => {
     await env.OPEN_SOURCE_KV?.put(snapshotKey, JSON.stringify(snapshot));
