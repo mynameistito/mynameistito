@@ -53,6 +53,7 @@ const ContactPage = () => {
     turnstileSitekey.length === 0;
 
   const submissionInProgress = useRef(false);
+  const editRevision = useRef(0);
 
   const [status, setStatus] = useState<SubmissionStatus>("idle");
   const [error, setError] = useState<ContactFieldError>();
@@ -92,17 +93,21 @@ const ContactPage = () => {
     submissionInProgress.current = true;
     setStatus("submitting");
 
+    const sentRevision = editRevision.current;
     const submission = submitContactMessage(result.value, turnstileSitekey);
 
     const submit = async () => {
       const sent = await Effect.runPromise(submission);
       submissionInProgress.current = false;
 
-      if (sent) {
+      if (!sent) {
+        setStatus("error");
+      } else if (editRevision.current === sentRevision) {
         form.reset();
         setStatus("success");
       } else {
-        setStatus("error");
+        // The draft changed while sending, so keep it and allow another send.
+        setStatus("idle");
       }
     };
 
@@ -151,6 +156,8 @@ const ContactPage = () => {
         className="grid gap-5"
         noValidate
         onChange={(event) => {
+          editRevision.current += 1;
+
           if (
             error &&
             event.target instanceof HTMLElement &&

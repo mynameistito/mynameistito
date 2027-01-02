@@ -183,6 +183,91 @@ describe("website routes", () => {
     });
   });
 
+  it.each(["textarea", "input[name=email]", "input[name=name]"])(
+    "keeps an edit to %s made while the message is sending",
+    async (selector) => {
+      const actions = enableVerification();
+      const pending = Promise.withResolvers<Response>();
+
+      const send = vi
+        .fn<typeof fetch>()
+        .mockReturnValueOnce(pending.promise)
+        .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+      vi.stubGlobal(
+        "fetch",
+        async (url: RequestInfo | URL, init?: RequestInit) =>
+          url === "/api/contact"
+            ? await send(url, init)
+            : new Response(null, { status: 503 })
+      );
+      await renderPage("/contact", async () => {
+        const form = find("form", HTMLFormElement);
+        const button = find("button[type=submit]", HTMLButtonElement);
+        const message = find("textarea", HTMLTextAreaElement);
+        const name = find("input[name=name]", HTMLInputElement);
+        const email = find("input[name=email]", HTMLInputElement);
+
+        const edited =
+          selector === "textarea" ? message : find(selector, HTMLInputElement);
+
+        name.value = "Tito";
+        email.value = "tito@example.com";
+        message.value = "Draft A";
+
+        const original = edited.value;
+        const revised = `b.${original}`;
+
+        form.requestSubmit();
+        await vi.waitFor(() => {
+          expect(send).toHaveBeenCalledOnce();
+        });
+
+        // Simulate a browser edit without updating React's value tracker.
+        Object.getOwnPropertyDescriptor(
+          Object.getPrototypeOf(edited),
+          "value"
+        )?.set?.call(edited, revised);
+        edited.dispatchEvent(new Event("input", { bubbles: true }));
+        form.requestSubmit();
+
+        expect([form.getAttribute("aria-busy"), actions]).toStrictEqual([
+          "true",
+          ["contact"],
+        ]);
+
+        pending.resolve(new Response(null, { status: 204 }));
+        await vi.waitFor(() => {
+          expect([
+            button.textContent,
+            button.disabled,
+            edited.value,
+          ]).toStrictEqual(["Send message", false, revised]);
+        });
+
+        form.requestSubmit();
+        await vi.waitFor(() => {
+          expect([button.textContent, edited.value, actions]).toStrictEqual([
+            "Message sent",
+            "",
+            ["contact", "contact"],
+          ]);
+        });
+
+        const bodies = await Promise.all(
+          send.mock.calls.map(
+            async ([, init]) => await new Response(init?.body).text()
+          )
+        );
+
+        expect(bodies).toStrictEqual([
+          expect.stringContaining(`"${edited.name}":"${original}"`),
+          expect.stringContaining(`"${edited.name}":"${revised}"`),
+        ]);
+      });
+    }
+  );
+
   it("loads blog counts without recording a view until a post is opened", async () => {
     const actions = enableVerification();
 
