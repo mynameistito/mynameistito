@@ -8,6 +8,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { Project } from "@/features/projects/project";
 import { getRouter } from "@/router";
 
 vi.hoisted(() => {
@@ -347,6 +348,60 @@ describe("website routes", () => {
 
       expect(forecast).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it("renders the home page when server functions are offline", async () => {
+    await renderPage(
+      "/",
+      async () => {
+        await vi.waitFor(() => {
+          expect(
+            document.querySelector('main section[aria-label="Introduction"]')
+          ).not.toBeNull();
+        });
+
+        expect(
+          document.querySelector('main a[href="/contact"]')
+        ).not.toBeNull();
+        expect(
+          document.querySelector('[aria-labelledby="projects-title"]')
+        ).toBeNull();
+      },
+      offline
+    );
+  });
+
+  it("features pinned projects on the home page", async () => {
+    // Only the project list is an array among the home page's server functions.
+    const withProject: typeof client = async (options) => {
+      const response = await client(options);
+
+      if (Array.isArray(response.result)) {
+        response.result.push({
+          name: "pinned-project",
+          description: "A pinned project.",
+          languages: ["TypeScript"],
+          image: "/assets/avatar-cutout.webp",
+          archived: false,
+          featured: true,
+          source: "https://github.com/example/pinned-project",
+        } satisfies Project);
+      }
+
+      return response;
+    };
+
+    await renderPage(
+      "/",
+      async () => {
+        await vi.waitFor(() => {
+          expect(
+            find('[aria-labelledby="projects-title"]', HTMLElement).textContent
+          ).toContain("pinned-project");
+        });
+      },
+      withProject
+    );
   });
 
   it("keeps posts searchable when server functions are offline", async () => {
