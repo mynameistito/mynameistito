@@ -8,6 +8,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { Project } from "@/features/projects/project";
 import { getRouter } from "@/router";
 
 vi.hoisted(() => {
@@ -99,6 +100,26 @@ const find = <T extends HTMLElement>(
   return element;
 };
 
+// Simulate a browser edit without updating React's value tracker.
+const typeInto = (
+  control: HTMLInputElement | HTMLTextAreaElement,
+  value: string
+) => {
+  Object.getOwnPropertyDescriptor(
+    Object.getPrototypeOf(control),
+    "value"
+  )?.set?.call(control, value);
+  control.dispatchEvent(new Event("input", { bubbles: true }));
+};
+
+const submitBlankMessage = () => {
+  const message = find("textarea", HTMLTextAreaElement);
+  const draft = message.value;
+  message.value = "";
+  find("form", HTMLFormElement).requestSubmit();
+  message.value = draft;
+};
+
 describe("website routes", () => {
   beforeEach(() => {
     vi.stubGlobal(
@@ -183,6 +204,115 @@ describe("website routes", () => {
     });
   });
 
+  it.each(["textarea", "input[name=email]", "input[name=name]"])(
+    "keeps an edit to %s made while the message is sending",
+    async (selector) => {
+      const actions = enableVerification();
+      const pending = Promise.withResolvers<Response>();
+
+      const send = vi
+        .fn<typeof fetch>()
+        .mockReturnValueOnce(pending.promise)
+        .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+      vi.stubGlobal(
+        "fetch",
+        async (url: RequestInfo | URL, init?: RequestInit) =>
+          url === "/api/contact"
+            ? await send(url, init)
+            : new Response(null, { status: 503 })
+      );
+      await renderPage("/contact", async () => {
+        const form = find("form", HTMLFormElement);
+        const button = find("button[type=submit]", HTMLButtonElement);
+        const message = find("textarea", HTMLTextAreaElement);
+        const name = find("input[name=name]", HTMLInputElement);
+        const email = find("input[name=email]", HTMLInputElement);
+
+        const edited =
+          selector === "textarea" ? message : find(selector, HTMLInputElement);
+
+        name.value = "Tito";
+        email.value = "tito@example.com";
+        message.value = "Draft A";
+
+        const original = edited.value;
+        const revised = `b.${original}`;
+        const latest = `c.${revised}`;
+
+        form.requestSubmit();
+        await vi.waitFor(() => {
+          expect(send).toHaveBeenCalledOnce();
+        });
+
+        typeInto(edited, revised);
+        form.requestSubmit();
+
+        expect([form.getAttribute("aria-busy"), actions]).toStrictEqual([
+          "true",
+          ["contact"],
+        ]);
+
+        pending.resolve(new Response(null, { status: 204 }));
+        await vi.waitFor(() => {
+          expect([
+            button.textContent,
+            button.disabled,
+            edited.value,
+            form.querySelector('[role="status"]')?.textContent,
+          ]).toStrictEqual([
+            "Send message",
+            false,
+            revised,
+            "Your earlier message was sent. Your latest edits haven't been sent.",
+          ]);
+        });
+
+        flushSync(() => {
+          typeInto(edited, latest);
+        });
+
+        const kept = [
+          form.querySelector('[role="status"]')?.textContent,
+          button.disabled,
+        ];
+
+        flushSync(submitBlankMessage);
+        const dismissed = form.querySelector('[role="status"]')?.textContent;
+        form.requestSubmit();
+        await vi.waitFor(() => {
+          expect([
+            kept,
+            dismissed,
+            button.textContent,
+            edited.value,
+            actions,
+          ]).toStrictEqual([
+            [
+              "Your earlier message was sent. Your latest edits haven't been sent.",
+              false,
+            ],
+            "Messages go straight to my inbox.",
+            "Message sent",
+            "",
+            ["contact", "contact"],
+          ]);
+        });
+
+        const bodies = await Promise.all(
+          send.mock.calls.map(
+            async ([, init]) => await new Response(init?.body).text()
+          )
+        );
+
+        expect(bodies).toStrictEqual([
+          expect.stringContaining(`"${edited.name}":"${original}"`),
+          expect.stringContaining(`"${edited.name}":"${latest}"`),
+        ]);
+      });
+    }
+  );
+
   it("loads blog counts without recording a view until a post is opened", async () => {
     const actions = enableVerification();
 
@@ -262,6 +392,60 @@ describe("website routes", () => {
 
       expect(forecast).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it("renders the home page when server functions are offline", async () => {
+    await renderPage(
+      "/",
+      async () => {
+        await vi.waitFor(() => {
+          expect(
+            document.querySelector('main section[aria-label="Introduction"]')
+          ).not.toBeNull();
+        });
+
+        expect(
+          document.querySelector('main a[href="/contact"]')
+        ).not.toBeNull();
+        expect(
+          document.querySelector('[aria-labelledby="projects-title"]')
+        ).toBeNull();
+      },
+      offline
+    );
+  });
+
+  it("features pinned projects on the home page", async () => {
+    // Only the project list is an array among the home page's server functions.
+    const withProject: typeof client = async (options) => {
+      const response = await client(options);
+
+      if (Array.isArray(response.result)) {
+        response.result.push({
+          name: "pinned-project",
+          description: "A pinned project.",
+          languages: ["TypeScript"],
+          image: "/assets/avatar-cutout.webp",
+          archived: false,
+          featured: true,
+          source: "https://github.com/example/pinned-project",
+        } satisfies Project);
+      }
+
+      return response;
+    };
+
+    await renderPage(
+      "/",
+      async () => {
+        await vi.waitFor(() => {
+          expect(
+            find('[aria-labelledby="projects-title"]', HTMLElement).textContent
+          ).toContain("pinned-project");
+        });
+      },
+      withProject
+    );
   });
 
   it("keeps posts searchable when server functions are offline", async () => {

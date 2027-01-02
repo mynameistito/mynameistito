@@ -17,12 +17,19 @@ import type { ContactFieldError } from "@/features/contact/form";
 import { socialMeta } from "@/features/social/meta";
 import { loadTurnstileSitekey } from "@/server/functions/contact-turnstile-config";
 
-type SubmissionStatus = "idle" | "submitting" | "success" | "error";
+type SubmissionStatus =
+  | "idle"
+  | "submitting"
+  | "success"
+  | "sentWithEdits"
+  | "error";
 
 const statusMessages: Record<SubmissionStatus, string> = {
   idle: "Messages go straight to my inbox.",
   submitting: "Sending your message.",
   success: "Thanks. I'll get back to you soon.",
+  sentWithEdits:
+    "Your earlier message was sent. Your latest edits haven't been sent.",
   error: "Your message could not be sent. Try again.",
 };
 
@@ -53,6 +60,7 @@ const ContactPage = () => {
     turnstileSitekey.length === 0;
 
   const submissionInProgress = useRef(false);
+  const editRevision = useRef(0);
 
   const [status, setStatus] = useState<SubmissionStatus>("idle");
   const [error, setError] = useState<ContactFieldError>();
@@ -68,6 +76,11 @@ const ContactPage = () => {
       setStatus("error");
 
       return;
+    }
+
+    // A new attempt replaces the earlier notice, even if validation stops it.
+    if (status === "sentWithEdits") {
+      setStatus("idle");
     }
 
     const form = event.currentTarget;
@@ -92,17 +105,21 @@ const ContactPage = () => {
     submissionInProgress.current = true;
     setStatus("submitting");
 
+    const sentRevision = editRevision.current;
     const submission = submitContactMessage(result.value, turnstileSitekey);
 
     const submit = async () => {
       const sent = await Effect.runPromise(submission);
       submissionInProgress.current = false;
 
-      if (sent) {
+      if (!sent) {
+        setStatus("error");
+      } else if (editRevision.current === sentRevision) {
         form.reset();
         setStatus("success");
       } else {
-        setStatus("error");
+        // The draft changed while sending, so keep it and allow another send.
+        setStatus("sentWithEdits");
       }
     };
 
@@ -113,6 +130,7 @@ const ContactPage = () => {
     idle: "Send message",
     submitting: "Sending",
     success: "Message sent",
+    sentWithEdits: "Send message",
     error: "Try again",
   }[status];
 
@@ -151,6 +169,8 @@ const ContactPage = () => {
         className="grid gap-5"
         noValidate
         onChange={(event) => {
+          editRevision.current += 1;
+
           if (
             error &&
             event.target instanceof HTMLElement &&
@@ -159,6 +179,7 @@ const ContactPage = () => {
             setError(undefined);
           }
 
+          // "sentWithEdits" stays until the next send, so typing can't hide it.
           if (status === "success" || status === "error") {
             setStatus("idle");
           }

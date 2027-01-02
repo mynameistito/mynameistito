@@ -10,7 +10,8 @@ describe("AI usage dashboard", () => {
       createElement(AiUsageDashboard, { snapshot: null })
     );
 
-    expect(markup).toMatch(/Current subscriptions.*Usage data is updating/u);
+    expect(markup).toMatch(/Current subscriptions.*Usage data is unavailable/u);
+    expect(markup).not.toMatch(/queued|updating|check back/iu);
     expect(markup).toContain(
       '$140.51 USD per month total. Last updated <time dateTime="2026-11-27T05:41:06Z">27 Nov 2026</time>.'
     );

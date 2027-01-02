@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { navigationItems } from "@/components/site-navigation";
 import { Route } from "@/routes/api.visitors";
 
 const postPath = async (path: string) => {
@@ -34,25 +35,39 @@ const postPath = async (path: string) => {
   return response;
 };
 
+const countedPaths = [
+  "/",
+  "/projects/site-palette",
+  ...navigationItems.map((item) => item.to).filter((to) => to !== "/blog"),
+];
+
 describe("visitor route validation", () => {
-  it("accepts the AI page path while still requiring verification", async () => {
-    const response = await postPath("/ai");
-
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toStrictEqual({
-      error: "Forbidden.",
-    });
-  });
-
-  it.each(["/unknown", "/ai/nested", "/projects/invalid_slug"])(
-    "rejects the unsupported path %s before verification",
+  it.each(countedPaths)(
+    "accepts %s while still requiring verification",
     async (path) => {
       const response = await postPath(path);
 
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(403);
       await expect(response.json()).resolves.toStrictEqual({
-        error: "Invalid route.",
+        error: "Forbidden.",
       });
     }
   );
+
+  it.each([
+    "/unknown",
+    "/ai/nested",
+    "/uses/nested",
+    "uses",
+    "/projects/invalid_slug",
+    "/blog",
+    "/blog/first-blog-post",
+  ])("rejects the unsupported path %s before verification", async (path) => {
+    const response = await postPath(path);
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toStrictEqual({
+      error: "Invalid route.",
+    });
+  });
 });

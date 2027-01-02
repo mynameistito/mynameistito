@@ -10,6 +10,7 @@ import { SkyStage } from "@/features/home/components/sky-stage";
 import type { Weather } from "@/features/home/weather";
 import { FeaturedProjects } from "@/features/projects/components/featured-projects";
 import { isProjectVisible } from "@/features/projects/project";
+import type { Project } from "@/features/projects/project";
 import { siteUrl, socialMeta } from "@/features/social/meta";
 import { getActivity } from "@/server/functions/activity";
 import { getProjects } from "@/server/functions/projects";
@@ -27,7 +28,9 @@ const loadWeather = Effect.tryPromise(async () => await getWeather()).pipe(
 
 const homeData = Effect.all(
   {
-    projects: Effect.promise(async () => await getProjects()),
+    projects: Effect.tryPromise(async () => await getProjects()).pipe(
+      Effect.orElseSucceed((): readonly Project[] => [])
+    ),
     activity: Effect.tryPromise(async () => await getActivity()).pipe(
       Effect.orElseSucceed(() => emptyActivity)
     ),

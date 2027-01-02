@@ -136,12 +136,23 @@ describe("project directory rendering", () => {
     expect(html).not.toContain('href="/projects/');
   });
 
-  it("renders an empty directory with controls and no project rows", async () => {
-    const html = await renderDirectory("", "", []);
+  it.each([
+    ["no projects", []],
+    ["only hidden projects", projects.slice(2, 4)],
+  ])("does not blame filters when there are %s", async (_, items) => {
+    const html = await renderDirectory("", "", items);
 
     expect(html).toMatch(/id="project-search".*id="project-language"/su);
+    expect(html).toMatch(
+      /<output[^>]*>No projects to show right now\.<\/output>/u
+    );
+    expect(html).not.toMatch(/current filters|Clear filters|<li/u);
+  });
+
+  it("keeps filter guidance for an unmatched query", async () => {
+    const html = await renderDirectory("no-such-project");
+
     expect(html).toContain("No projects match the current filters.");
     expect(html).toContain("Clear filters");
-    expect(html).not.toContain("<li");
   });
 });

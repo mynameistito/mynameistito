@@ -113,11 +113,12 @@ export const buildCalendar = (
   const alignedStart = start - firstDay * 24 * 60 * 60 * 1000;
 
   const days = Array.from({ length: 371 }, (_, index) => {
-    const date = new Date(alignedStart + index * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .slice(0, 10);
+    const instant = alignedStart + index * 24 * 60 * 60 * 1000;
+    const date = new Date(instant).toISOString().slice(0, 10);
 
-    const usage = usageByDate.get(date);
+    // Alignment padding outside the 365-day window stays empty.
+    const usage =
+      instant >= start && instant <= end ? usageByDate.get(date) : undefined;
 
     return usage
       ? {

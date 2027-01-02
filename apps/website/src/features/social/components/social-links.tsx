@@ -6,7 +6,6 @@ import {
 import { useContext } from "react";
 
 import { profile } from "@/domain/profile";
-import { buildCalendar } from "@/features/ai-usage/analytics";
 import {
   GitHubIcon,
   TokscaleIcon,
@@ -193,13 +192,13 @@ const TokscaleHoverCard = ({
       <span className="social-hover-card-empty">
         <strong>AI usage</strong>
         <span className="social-hover-card-detail">
-          Usage data is updating. Open the dashboard for the latest snapshot.
+          Usage data is unavailable right now. Open the dashboard for details.
         </span>
       </span>
     );
   }
 
-  const weeks = buildCalendar(data.contributions);
+  const { weeks } = data;
   const count = data.stats.totalTokens;
 
   return (
@@ -225,11 +224,11 @@ const TokscaleHoverCard = ({
       >
         {weeks.map((week, weekIndex) => (
           <span className="social-hover-card-contribution-week" key={weekIndex}>
-            {week.map((day, dayIndex) => (
+            {week.map((level, dayIndex) => (
               <span
                 aria-hidden="true"
                 className="social-hover-card-contribution-day"
-                data-level={day?.intensity ?? 0}
+                data-level={level}
                 key={`${weekIndex}-${dayIndex}`}
               />
             ))}

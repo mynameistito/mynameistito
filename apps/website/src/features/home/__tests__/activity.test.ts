@@ -34,6 +34,21 @@ describe("home activity totals", () => {
     ).toStrictEqual({ packages: null, pullRequests: null, usage: null });
   });
 
+  it.each([
+    [[["Open", "Closed", "Merged"] as const, ["Merged", "Closed"] as const], 3],
+    [[["Closed"] as const], 0],
+  ])("counts only visible pull requests in %j", (repositories, expected) => {
+    expect(
+      summarizeActivity({
+        packages: [],
+        repositories: repositories.map((states) => ({
+          pullRequests: states.map((state) => ({ ...pullRequest, state })),
+        })),
+        usage: null,
+      }).pullRequests
+    ).toBe(expected);
+  });
+
   it("still resolves when the snapshot storage is not configured", async () => {
     await expect(Effect.runPromise(loadActivity({}))).resolves.toStrictEqual({
       packages: null,

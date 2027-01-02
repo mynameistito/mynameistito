@@ -10,9 +10,17 @@ The schemas use Varlock's `op(op://...)` resolver; importing a plain `.env.tpl` 
 
 ## CI and deployment
 
-Routine CI jobs have no production credentials. Privileged deployment and reconciliation jobs receive the credentials required for their path, as described below. Gitleaks scans repository history; the build artifact is credential-free. Run `bun run env:scan` after a build with production 1Password access to scan source and output for resolved sensitive values.
+Routine CI jobs have no production credentials. The privileged deploy job receives the credentials required for its path, as described below. Gitleaks scans repository history; the build artifact is credential-free. Run `bun run env:scan` after a build with production 1Password access to scan source and output for resolved sensitive values.
 
-The pinned 1Password action loads Cloudflare credentials for deploy/reconciliation and application credentials only for successful `main` pushes. Preview, cleanup, and reconciliation paths do not load app secrets. The pinned Alchemy action retains production authorization, preview-SHA validation, and lifecycle management; preview lifecycle still requires the account-scoped Cloudflare token.
+The Deploy workflow runs for three events:
+
+- Successful CI for a push to `main` deploys production.
+- Successful CI for a same-repository pull request deploys a preview.
+- Closing a same-repository pull request runs preview cleanup.
+
+Nothing in the Deploy workflow retries cleanup on a schedule. If a preview is left behind, check the Deploy run for that pull request's close event.
+
+The pinned 1Password action loads Cloudflare credentials for the deploy job and application credentials only for successful `main` pushes. Preview and cleanup paths do not load app secrets. The pinned Alchemy action retains production authorization, preview-SHA validation, and lifecycle management; preview lifecycle still requires the account-scoped Cloudflare token.
 
 Restrict the GitHub 1Password service account to required vaults. Alchemy binds app secrets only to production Workers and manages Turnstile. Varlock's Cloudflare runtime response-leak integration is not enabled because Alchemy owns Worker binding and deployment.
 

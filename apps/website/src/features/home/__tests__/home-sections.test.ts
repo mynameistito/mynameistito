@@ -87,6 +87,27 @@ describe("home page sections", () => {
     expect(html).not.toContain('href="/open-source"');
   });
 
+  it.each([0, 3])(
+    "labels %i as open and merged pull requests",
+    async (pullRequests) => {
+      const html = await renderWithRouter(
+        createElement(ActivityTotals, {
+          pullRequests,
+          packages: null,
+          usage: null,
+        }),
+        paths
+      );
+
+      expect(html).toMatch(
+        new RegExp(
+          `href="/open-source".*>${pullRequests}<.*open and merged pull requests`,
+          "su"
+        )
+      );
+    }
+  );
+
   it("leaves the section out when nothing has data", async () => {
     const html = await renderWithRouter(
       createElement(ActivityTotals, {

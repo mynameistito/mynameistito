@@ -1,6 +1,6 @@
 import { Effect, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GitHub, GitHubRequestError } from "@/integrations/github/client";
 
@@ -42,7 +42,11 @@ const searchPullRequests = async (token?: Redacted.Redacted) => {
     return Effect.succeed(
       HttpClientResponse.fromWeb(
         request,
-        Response.json({ total_count: 0, items: [] })
+        Response.json({
+          total_count: 0,
+          incomplete_results: false,
+          items: [],
+        })
       )
     );
   });
@@ -328,5 +332,224 @@ describe("GitHub client", () => {
     );
     expect(rateLimitNames[0]).not.toContain(token);
     expect(rateLimitIntervals).toStrictEqual([6100]);
+  });
+});
+
+interface SearchPageFixture {
+  readonly total_count: number;
+  readonly incomplete_results?: boolean;
+  readonly items: readonly ReturnType<typeof searchItem>[];
+}
+
+const searchItem = (number: number) => ({
+  number,
+  title: `Pull request ${number}`,
+  state: "open",
+  html_url: `https://github.com/owner/repo/pull/${number}`,
+  repository_url: "https://api.github.com/repos/owner/repo",
+});
+
+const searchItems = (first: number, count: number) =>
+  Array.from({ length: count }, (_, index) => searchItem(first + index));
+
+const searchWith = (
+  respond: (query: string, page: number) => SearchPageFixture | undefined
+) => {
+  const httpClient = HttpClient.make((request, url) =>
+    Effect.sync(() =>
+      HttpClientResponse.fromWeb(
+        request,
+        Response.json(
+          respond(
+            url.searchParams.get("q") ?? "",
+            Number(url.searchParams.get("page"))
+          )
+        )
+      )
+    )
+  );
+
+  const githubLayer = GitHub.layerWithoutDependencies({
+    username: "octocat",
+    searchRateLimiter: {
+      getByName: () => ({
+        reserveSlot: async () => await Promise.resolve(0),
+      }),
+    },
+  }).pipe(Layer.provide(Layer.succeed(HttpClient.HttpClient, httpClient)));
+
+  return Effect.gen(function* searchFixturePages() {
+    const github = yield* GitHub;
+
+    return yield* github.searchPullRequests;
+  }).pipe(Effect.provide(githubLayer));
+};
+
+const completePage = (
+  total: number,
+  items: readonly ReturnType<typeof searchItem>[]
+): SearchPageFixture => ({
+  total_count: total,
+  incomplete_results: false,
+  items,
+});
+
+const pageOf = (
+  items: readonly ReturnType<typeof searchItem>[],
+  page: number
+): SearchPageFixture =>
+  completePage(items.length, items.slice((page - 1) * 100, page * 100));
+
+// A result set too large for one query, which the adapter splits by date.
+const partitionedSearch = (
+  rootTotal: number,
+  older: readonly ReturnType<typeof searchItem>[],
+  newer: readonly ReturnType<typeof searchItem>[]
+) => {
+  const queries = new Set<string>();
+  const fullRange = `created:2008-01-01..${new Date().toISOString().slice(0, 10)}`;
+
+  const search = searchWith((query, page) => {
+    if (!query.includes("created:") || query.endsWith(fullRange)) {
+      return completePage(rootTotal, []);
+    }
+
+    queries.add(query);
+
+    return pageOf(query.includes("created:2008-01-01..") ? older : newer, page);
+  });
+
+  return { queries, search };
+};
+
+describe("GitHub pull request search completeness", () => {
+  it("collects every page in order", async () => {
+    const items = searchItems(1, 201);
+
+    await expect(
+      Effect.runPromise(searchWith((_query, page) => pageOf(items, page)))
+    ).resolves.toStrictEqual(items);
+  });
+
+  it.each<{
+    readonly scenario: string;
+    readonly pages: readonly SearchPageFixture[];
+    readonly reason: string;
+  }>([
+    {
+      scenario: "a page without the completeness flag",
+      pages: [{ total_count: 1, items: searchItems(1, 1) }],
+      reason: "incomplete_results",
+    },
+    {
+      scenario: "an incomplete first page",
+      pages: [
+        { total_count: 1, incomplete_results: true, items: searchItems(1, 1) },
+      ],
+      reason: "incomplete search results",
+    },
+    {
+      scenario: "an incomplete later page",
+      pages: [
+        completePage(101, searchItems(1, 100)),
+        {
+          total_count: 101,
+          incomplete_results: true,
+          items: searchItems(101, 1),
+        },
+      ],
+      reason: "incomplete search results",
+    },
+    {
+      scenario: "a short page",
+      pages: [completePage(2, searchItems(1, 1))],
+      reason: "returned 1 rows with 1 distinct",
+    },
+    {
+      scenario: "a duplicate pull request",
+      pages: [completePage(2, [searchItem(1), searchItem(1)])],
+      reason: "returned 2 rows with 1 distinct",
+    },
+    {
+      scenario: "an extra duplicate row",
+      pages: [completePage(1, [searchItem(1), searchItem(1)])],
+      reason: "returned 2 rows with 1 distinct",
+    },
+    {
+      scenario: "a total that changes between pages",
+      pages: [
+        completePage(101, searchItems(1, 100)),
+        completePage(102, searchItems(101, 1)),
+      ],
+      reason: "changed between pages",
+    },
+  ])("rejects $scenario", async ({ pages, reason }) => {
+    const error = await Effect.runPromise(
+      searchWith((_query, page) => pages[page - 1]).pipe(Effect.flip)
+    );
+
+    expect(error).toBeInstanceOf(GitHubRequestError);
+    expect(error.operation).toBe("searchPullRequests");
+    expect(String(error.cause)).toContain(reason);
+  });
+
+  describe("split by date", () => {
+    // The fixture and the adapter must agree on "today", even at UTC midnight.
+    // Only Date is faked, so Effect's timers keep running.
+    beforeEach(() => {
+      vi.useFakeTimers({
+        toFake: ["Date"],
+        now: new Date("2027-01-02T23:59:59.999Z"),
+      });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("combines two date ranges into the reported total", async () => {
+      const older = searchItems(1, 600);
+      const newer = searchItems(601, 600);
+      const { queries, search } = partitionedSearch(1200, older, newer);
+
+      await expect(Effect.runPromise(search)).resolves.toStrictEqual([
+        ...older,
+        ...newer,
+      ]);
+      expect(queries.size).toBe(2);
+    });
+
+    it.each([
+      {
+        scenario: "a pull request repeated across date ranges",
+        rootTotal: 1200,
+        newer: searchItems(600, 600),
+      },
+      {
+        scenario: "date ranges that fall short of the reported total",
+        rootTotal: 1201,
+        newer: searchItems(601, 600),
+      },
+    ])("rejects $scenario", async ({ rootTotal, newer }) => {
+      const { search } = partitionedSearch(
+        rootTotal,
+        searchItems(1, 600),
+        newer
+      );
+
+      const error = await Effect.runPromise(search.pipe(Effect.flip));
+
+      expect(error).toBeInstanceOf(GitHubRequestError);
+    });
+  });
+
+  it("fails when a single day exceeds the search limit", async () => {
+    const error = await Effect.runPromise(
+      searchWith(() => completePage(1001, [])).pipe(Effect.flip)
+    );
+
+    expect(error.cause).toMatchObject({
+      message: "GitHub returned more than 1,000 pull requests for 2008-01-01.",
+    });
   });
 });

@@ -90,6 +90,19 @@ const dashboardProfile: TokscaleProfile = {
   ],
 };
 
+const createDailySeries = (endDate: string, length: number) =>
+  Array.from({ length }, (_, offset) =>
+    createDay(
+      new Date(Date.parse(endDate) - offset * 86_400_000)
+        .toISOString()
+        .slice(0, 10),
+      "codex",
+      "gpt-6-luna",
+      1,
+      0
+    )
+  );
+
 describe("AI usage dashboard", () => {
   it("renders totals and per-day averages together for each recent window", () => {
     const markup = renderToStaticMarkup(
@@ -190,6 +203,49 @@ describe("Tokscale analytics", () => {
         createDay("2026-10-11", "codex", "gpt-6-luna", 40, 0.2, 8),
       ])?.date
     ).toBe("2026-10-13");
+  });
+
+  // 2027-01-02 is a Saturday, 2027-01-03 a Sunday; 2024 spans February 29.
+  it.each([
+    ["2027-01-02", "2026-01-03", 6],
+    ["2027-01-03", "2026-01-04", 0],
+    ["2024-03-15", "2023-03-17", 5],
+  ])(
+    "counts only the 365 days ending %s",
+    (endDate, firstDate, leadingNulls) => {
+      // Reordered so the window cannot depend on input order.
+      const series = createDailySeries(endDate, 371).toSorted((left, right) =>
+        left.date.slice(8).localeCompare(right.date.slice(8))
+      );
+
+      const calendar = buildCalendar(series);
+      const cells = calendar.flat();
+      const populated = cells.filter((day) => day !== null);
+
+      expect(calendar.map((week) => week.length)).toStrictEqual(
+        Array.from({ length: 53 }, () => 7)
+      );
+      expect(cells.findIndex((day) => day !== null)).toBe(leadingNulls);
+      expect(populated).toHaveLength(365);
+      expect(populated.reduce((total, day) => total + day.tokens, 0)).toBe(365);
+      expect([populated[0]?.date, populated.at(-1)?.date]).toStrictEqual([
+        firstDate,
+        endDate,
+      ]);
+    }
+  );
+
+  it("drops sparse usage before the cutoff and keeps the first day", () => {
+    const cells = buildCalendar([
+      createDay("2027-01-02", "codex", "gpt-6-luna", 1, 0),
+      createDay("2026-01-02", "codex", "gpt-6-luna", 100, 0),
+      createDay("2026-01-03", "codex", "gpt-6-luna", 10, 0),
+    ]).flat();
+
+    expect(
+      cells.filter((day) => day !== null).map((day) => day.date)
+    ).toStrictEqual(["2026-01-03", "2027-01-02"]);
+    expect(cells[7]).toBeNull();
   });
 
   it("clamps Tokscale intensity to the five contribution levels", () => {

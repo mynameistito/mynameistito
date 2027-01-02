@@ -1,4 +1,6 @@
-import { Effect, Layer, Schema } from "effect";
+import { NotFound } from "@distilled.cloud/github/Errors";
+import { Effect, Layer, Redacted, Schema } from "effect";
+import { HttpClient, HttpClientError, HttpClientResponse } from "effect/http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createAppEnv } from "@/env";
@@ -91,14 +93,17 @@ const pullRequest = {
 
 const createGitHubLayer = (
   searchPullRequests: readonly PullRequestSearchItem[],
-  repositoryLookup: GitHub["Service"]["repository"]
+  repositoryLookup: GitHub["Service"]["repository"],
+  search: GitHub["Service"]["searchPullRequests"] = Effect.succeed(
+    searchPullRequests
+  )
 ) =>
   Layer.succeed(
     GitHub,
     GitHub.of({
       listRepositories: () => Effect.succeed([]),
       profilePage: Effect.succeed(""),
-      searchPullRequests: Effect.succeed(searchPullRequests),
+      searchPullRequests: search,
       repository: repositoryLookup,
       profile: () =>
         Effect.fail(
@@ -111,6 +116,93 @@ const createGitHubLayer = (
         ),
     })
   );
+
+type RepositoryTransport = (
+  request: Parameters<typeof HttpClientResponse.fromWeb>[0]
+) => Effect.Effect<
+  HttpClientResponse.HttpClientResponse,
+  HttpClientError.HttpClientError
+>;
+
+const respondWith =
+  (status: number): RepositoryTransport =>
+  (request) =>
+    Effect.succeed(
+      HttpClientResponse.fromWeb(
+        request,
+        Response.json({ message: "Fixture failure" }, { status })
+      )
+    );
+
+const failTransport: RepositoryTransport = (request) =>
+  Effect.fail(
+    new HttpClientError.HttpClientError({
+      reason: new HttpClientError.TransportError({ request }),
+    })
+  );
+
+// Looks repositories up through the real adapter over a fixture transport.
+const lookupThroughAdapter =
+  (
+    transport: RepositoryTransport,
+    token: Redacted.Redacted | undefined
+  ): GitHub["Service"]["repository"] =>
+  (owner, name) =>
+    GitHub.use((github) => github.repository(owner, name)).pipe(
+      Effect.provide(
+        GitHub.layerWithoutDependencies({ username: "octocat", token }).pipe(
+          Layer.provide(
+            Layer.succeed(HttpClient.HttpClient, HttpClient.make(transport))
+          )
+        )
+      )
+    );
+
+const credentials = [
+  { adapter: "authenticated SDK", token: Redacted.make("fixture-token") },
+  { adapter: "anonymous HTTP", token: null },
+];
+
+interface SearchPageFixture {
+  readonly total_count: number;
+  readonly incomplete_results: boolean;
+  readonly items: readonly PullRequestSearchItem[];
+}
+
+const searchThroughAdapter = (
+  respond: (page: number) => SearchPageFixture,
+  intervals: number[]
+) => {
+  const httpClient = HttpClient.make((request, url) =>
+    Effect.sync(() =>
+      HttpClientResponse.fromWeb(
+        request,
+        Response.json(
+          url.pathname === "/search/issues"
+            ? respond(Number(url.searchParams.get("page")))
+            : {
+                full_name: repository.repo,
+                stargazers_count: repository.stars,
+                owner: { avatar_url: repository.avatarUrl },
+              }
+        )
+      )
+    )
+  );
+
+  return GitHub.layerWithoutDependencies({
+    username: "octocat",
+    searchRateLimiter: {
+      getByName: () => ({
+        reserveSlot: async (intervalMs) => {
+          intervals.push(intervalMs);
+
+          return await Promise.resolve(0);
+        },
+      }),
+    },
+  }).pipe(Layer.provide(Layer.succeed(HttpClient.HttpClient, httpClient)));
+};
 
 describe("open-source contribution snapshots", () => {
   afterEach(() => {
@@ -452,5 +544,172 @@ describe("open-source contribution snapshots", () => {
       )
     ).rejects.toMatchObject({ _tag: "GitHubRequestError" });
     expect(values.get(snapshotKey)).toBe("previous snapshot");
+  });
+
+  it.each(credentials)(
+    "skips a repository missing from the $adapter and publishes the rest once",
+    async ({ token }) => {
+      const { binding, values } = createKV();
+      const writes: string[] = [];
+
+      const countingBinding: OpenSourceKVBinding = {
+        ...binding,
+        put: async (key, value) => {
+          writes.push(value);
+          await binding.put(key, value);
+        },
+      };
+
+      const missing = lookupThroughAdapter(
+        respondWith(404),
+        token ?? undefined
+      );
+
+      const githubLayer = createGitHubLayer(
+        [
+          {
+            ...pullRequest,
+            repository_url: "https://api.github.com/repos/owner/vanished",
+          },
+          pullRequest,
+        ],
+        (owner, name) =>
+          name === "vanished"
+            ? missing(owner, name)
+            : Effect.succeed({
+                full_name: repository.repo,
+                stargazers_count: repository.stars,
+                owner_avatar_url: repository.avatarUrl,
+              })
+      );
+
+      await Effect.runPromise(
+        refreshContributions(
+          createAppEnv({ OPEN_SOURCE_KV: countingBinding }),
+          githubLayer
+        )
+      );
+
+      expect(writes).toHaveLength(1);
+      expect(
+        decodeStoredContributions(values.get(snapshotKey)).repositories
+      ).toStrictEqual([repository]);
+    }
+  );
+
+  it.each(
+    credentials.flatMap((credential) =>
+      [
+        { failure: "a 403", transport: respondWith(403) },
+        { failure: "a 500", transport: respondWith(500) },
+        { failure: "a transport error", transport: failTransport },
+      ].map((scenario) => ({ ...credential, ...scenario }))
+    )
+  )(
+    "keeps the old snapshot after $failure from the $adapter",
+    async ({ token, transport }) => {
+      const { binding, values } = createKV("previous snapshot");
+
+      const githubLayer = createGitHubLayer(
+        [pullRequest],
+        lookupThroughAdapter(transport, token ?? undefined)
+      );
+
+      await expect(
+        Effect.runPromise(
+          refreshContributions(
+            createAppEnv({ OPEN_SOURCE_KV: binding }),
+            githubLayer
+          )
+        )
+      ).rejects.toMatchObject({ _tag: "GitHubRequestError" });
+      expect(values.get(snapshotKey)).toBe("previous snapshot");
+    }
+  );
+
+  it("does not skip a not-found failure from the search stage", async () => {
+    const { binding, values } = createKV("previous snapshot");
+
+    const githubLayer = createGitHubLayer(
+      [],
+      () => Effect.die("Repository lookup was called."),
+      Effect.fail(
+        new GitHubRequestError({
+          operation: "searchPullRequests",
+          cause: new NotFound({ message: "Not Found" }),
+        })
+      )
+    );
+
+    await expect(
+      Effect.runPromise(
+        refreshContributions(
+          createAppEnv({ OPEN_SOURCE_KV: binding }),
+          githubLayer
+        )
+      )
+    ).rejects.toMatchObject({ _tag: "GitHubRequestError" });
+    expect(values.get(snapshotKey)).toBe("previous snapshot");
+  });
+
+  it("keeps the old snapshot when the search is incomplete", async () => {
+    const { binding, values } = createKV("previous snapshot");
+    const put = vi.fn<OpenSourceKVBinding["put"]>();
+
+    await expect(
+      Effect.runPromise(
+        refreshContributions(
+          createAppEnv({ OPEN_SOURCE_KV: { ...binding, put } }),
+          searchThroughAdapter(
+            () => ({
+              total_count: 1,
+              incomplete_results: true,
+              items: [pullRequest],
+            }),
+            []
+          )
+        )
+      )
+    ).rejects.toMatchObject({ _tag: "GitHubRequestError" });
+    expect(put).not.toHaveBeenCalled();
+    expect(values.get(snapshotKey)).toBe("previous snapshot");
+  });
+
+  it("publishes a complete multi-page search once, in order and paced", async () => {
+    const { binding, values } = createKV();
+    const numbers = Array.from({ length: 101 }, (_, index) => index + 1);
+    const intervals: number[] = [];
+
+    const items = numbers.map((number) => ({
+      ...pullRequest,
+      number,
+      html_url: `https://github.com/owner/repo/pull/${number}`,
+    }));
+
+    const put = vi.fn<OpenSourceKVBinding["put"]>(binding.put);
+
+    await Effect.runPromise(
+      refreshContributions(
+        createAppEnv({ OPEN_SOURCE_KV: { ...binding, put } }),
+        searchThroughAdapter(
+          (page) => ({
+            total_count: items.length,
+            incomplete_results: false,
+            items: items.slice((page - 1) * 100, page * 100),
+          }),
+          intervals
+        )
+      )
+    );
+
+    const [stored] = decodeStoredContributions(
+      values.get(snapshotKey)
+    ).repositories;
+
+    expect(put).toHaveBeenCalledOnce();
+    expect(stored?.pullRequests.map(({ number }) => number)).toStrictEqual(
+      numbers
+    );
+    expect(intervals).toStrictEqual([6100, 6100]);
   });
 });

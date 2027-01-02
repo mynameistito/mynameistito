@@ -13,6 +13,7 @@ import {
 import { profile } from "@/domain/profile";
 import { getAppEnv } from "@/env";
 import type { AppEnv } from "@/env";
+import { buildCalendar } from "@/features/ai-usage/analytics";
 import { loadTokscale } from "@/features/ai-usage/snapshot";
 import type { TokscaleSnapshot } from "@/features/ai-usage/snapshot";
 import { oneYearBeforeUtcInstant } from "@/features/open-source/contribution-period";
@@ -20,14 +21,42 @@ import { GitHub } from "@/integrations/github/client";
 import type { Profile as GitHubProfile } from "@/integrations/github/client";
 import { MDFromX } from "@/integrations/mdfromx/profile";
 import type { Profile as XProfile } from "@/integrations/mdfromx/profile";
+import type { TokscaleProfile } from "@/integrations/tokscale/client";
 
 const cacheDuration = "30 minutes";
+
+/** The AI usage summary the hover card renders, without per-day records. */
+interface TokscalePreview {
+  readonly stats: Pick<
+    TokscaleProfile["stats"],
+    "totalTokens" | "totalCost" | "activeDays"
+  >;
+  readonly weeks: readonly (readonly number[])[];
+}
+
+/** Reduces a full Tokscale profile to what the social preview displays.
+ * @param tokscale - The complete public usage profile.
+ * @returns Headline totals and Sunday-first heatmap levels, zero for gaps.
+ */
+export const toTokscalePreview = ({
+  contributions,
+  stats,
+}: TokscaleProfile): TokscalePreview => ({
+  stats: {
+    totalTokens: stats.totalTokens,
+    totalCost: stats.totalCost,
+    activeDays: stats.activeDays,
+  },
+  weeks: buildCalendar(contributions).map((week) =>
+    week.map((day) => day?.intensity ?? 0)
+  ),
+});
 
 /** Profile data consumed by the social footer previews. */
 export interface SocialProfileData {
   readonly github: GitHubProfile | null;
   readonly x: XProfile | null;
-  readonly tokscale: TokscaleSnapshot["data"] | null;
+  readonly tokscale: TokscalePreview | null;
 }
 
 const loadFromProviders = (
@@ -67,7 +96,9 @@ const loadFromProviders = (
     const nextData: SocialProfileData = {
       github: githubProfile,
       x: xProfile,
-      tokscale: tokscaleSnapshot?.data ?? null,
+      tokscale: tokscaleSnapshot
+        ? toTokscalePreview(tokscaleSnapshot.data)
+        : null,
     };
 
     if (
@@ -148,7 +179,11 @@ export const makeSocialProfilesLayer = ({
           return cached.data;
         }
 
-        const data = { ...cached.data, tokscale: snapshot.data };
+        const data = {
+          ...cached.data,
+          tokscale: toTokscalePreview(snapshot.data),
+        };
+
         yield* Ref.set(lastKnown, data);
 
         return data;

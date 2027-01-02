@@ -13,7 +13,7 @@ export const ActivityTotals = ({
 }: ActivitySummary) => {
   const totals = [
     pullRequests !== null && {
-      detail: "pull requests to other people's projects",
+      detail: "open and merged pull requests to other people's projects",
       label: "Open source",
       to: "/open-source",
       value: pullRequests.toLocaleString("en-US"),
